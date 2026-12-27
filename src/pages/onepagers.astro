@@ -1,0 +1,65 @@
+---
+// One-Pagers: pick a shelf, the same way you pick a shelf of manuals.
+// The View All key opens every sheet, A to Z.
+import config from 'virtual:fieldmanual/config';
+import '../styles/fonts.css';
+import GamesLogo from '../components/GamesLogo.astro';
+import HeadStars from '../components/HeadStars.astro';
+import 'virtual:fieldmanual/theme.css';
+import '../styles/pro.css';
+import PageHead from '../components/PageHead.astro';
+import SiteNav from '../components/SiteNav.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import CategoryIcon from '../components/CategoryIcon.astro';
+import { SHEETS } from '../lib/onepagers.mjs';
+import { CATEGORIES } from '../lib/categories.mjs';
+
+const have = new Set(SHEETS.map((s) => s.key));
+const shelves = CATEGORIES.filter((c) => c.slugs.some((slug) => have.has(slug)));
+const start = shelves.find((c) => c.featured);
+const tiles = shelves.filter((c) => !c.featured);
+---
+<!doctype html>
+<html lang="en" class="fm" data-theme="light">
+  <head>
+    <PageHead title={`One-Pagers | ${config.title}`} description={config.descriptions.onepagers} />
+  </head>
+  <body class="fm">
+    <SiteNav />
+    <main id="main">
+      <div class="page">
+        <GamesLogo word="ONE-PAGERS" />
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> <span>/</span> One-Pagers</nav>
+        <section class="band" aria-labelledby="opHeading">
+          <div class="band-head">
+            <h1 id="opHeading">Choose a Shelf</h1>
+            <span class="rule" aria-hidden="true"></span>
+            <HeadStars />
+          </div>
+          <div class="head-actions" style="justify-content: center">
+            <a class="btn btn-small" href="/onepagers/all/">View All {SHEETS.length} One-Pagers</a>
+          </div>
+          {start && (
+            <div class="start-row">
+              <a class="tile tile-start" href={`/onepagers/category/${start.key}/`}>
+                <CategoryIcon name={start.icon} />
+                <h3>{start.title}</h3>
+                <p>{start.blurb}</p>
+              </a>
+            </div>
+          )}
+          <div class="tiles tiles-two">
+            {tiles.map((c) => (
+              <a class="tile" href={`/onepagers/category/${c.key}/`}>
+                <CategoryIcon name={c.icon} />
+                <h3>{c.title}</h3>
+                <p>{c.blurb}</p>
+              </a>
+            ))}
+          </div>
+        </section>
+      </div>
+    </main>
+    <SiteFooter />
+  </body>
+</html>

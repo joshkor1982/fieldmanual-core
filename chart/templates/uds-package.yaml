@@ -1,0 +1,39 @@
+{{- if .Values.expose.udsPackage.enabled }}
+# On a cluster that runs UDS Core, the operator reads this and builds the
+# default-deny network policies, the mesh enrolment and the gateway route.
+apiVersion: uds.dev/v1alpha1
+kind: Package
+metadata:
+  name: {{ .Values.name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  {{- with .Values.expose.udsPackage }}
+  {{- if .login.enabled }}
+  sso:
+    - name: {{ $.Values.name }}
+      clientId: uds-{{ $.Values.name }}
+      redirectUris:
+        - "https://{{ .host }}.{{ .domain }}/login"
+      enableAuthserviceSelector:
+        app.kubernetes.io/name: {{ $.Values.name }}
+      {{- if .login.groups }}
+      groups:
+        anyOf:
+          {{- range .login.groups }}
+          - {{ . | quote }}
+          {{- end }}
+      {{- end }}
+  {{- end }}
+  {{- end }}
+  network:
+    serviceMesh:
+      mode: ambient
+    expose:
+      - description: {{ .Values.expose.udsPackage.description }}
+        service: {{ .Values.name }}
+        selector:
+          app.kubernetes.io/name: {{ .Values.name }}
+        gateway: {{ .Values.expose.udsPackage.gateway }}
+        host: {{ .Values.expose.udsPackage.host }}
+        port: 8080
+{{- end }}

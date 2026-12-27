@@ -1,0 +1,111 @@
+---
+// The shared top navigation for the landing, library and shelf pages. A
+// feature that is off has no link here. A wordless logo (`logo.wordless`)
+// carries the site's name itself, so the header shows the mark alone.
+import config from 'virtual:fieldmanual/config';
+import SiteSearch from './SiteSearch.astro';
+const { logo } = config;
+---
+<a class="skip-link" href="#main">Skip to Content</a>
+<header class="topnav">
+  <div class="topnav-inner">
+    <a class:list={['brand', { 'brand-wordless': logo.wordless }]} href="/" aria-label={`${config.title}, home`}>
+      <img class="fm-l" src={logo.light} alt="" width={logo.width ?? 23} height={logo.height ?? 38} />
+      <img class="fm-d" src={logo.dark} alt="" width={logo.width ?? 24} height={logo.height ?? 38} />
+      {!logo.wordless && <span>{config.title}</span>}
+    </a>
+    {config.features.search && <SiteSearch />}
+    <nav class="topnav-links" aria-label="Site">
+      {config.navLinks.map((l) => <a href={l.href}>{l.label}</a>)}
+    </nav>
+    <div class="topnav-tools">
+      {config.nav.repo && (
+        <a class="nav-github topnav-side" href={config.nav.repo} rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a9.5 9.5 0 0 0-3 18.5c.5.1.7-.2.7-.5v-1.8c-2.6.6-3.2-1.1-3.2-1.1-.4-1.1-1-1.4-1-1.4-.9-.6 0-.6 0-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.1-.2-4.3-1-4.3-4.7 0-1 .4-1.9 1-2.6-.1-.2-.4-1.2.1-2.6 0 0 .8-.3 2.6 1a9 9 0 0 1 4.8 0c1.8-1.3 2.6-1 2.6-1 .5 1.4.2 2.4.1 2.6.6.7 1 1.6 1 2.6 0 3.7-2.3 4.5-4.4 4.7.3.3.6.9.6 1.8v2.7c0 .3.2.6.7.5A9.5 9.5 0 0 0 12 2.5Z"/></svg>
+          GitHub
+        </a>
+      )}
+      {config.nav.side && <a class="topnav-about topnav-side" href={config.nav.side.href}>{config.nav.side.label}</a>}
+      <div id="themeSeg" class="theme-seg" role="group" aria-label="Color theme">
+        <button type="button" data-mode="light" aria-label="Light theme" aria-pressed="false" title="Light">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M4.6 4.6l1.7 1.7M17.7 17.7l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.6 19.4l1.7-1.7M17.7 6.3l1.7-1.7"/></svg>
+        </button>
+        <button type="button" data-mode="dark" aria-label="Dark theme" aria-pressed="false" title="Dark">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        </button>
+        <button type="button" data-mode="system" aria-label="System theme" aria-pressed="false" title="System">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="1.5"/><path d="M8.5 20h7M12 16.5V20"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+<script is:inline>
+  // Mark the section the reader is in. A page under a section marks the section.
+  (function () {
+    var here = location.pathname;
+    var map = { '/flashcards/': '/games/', '/category/': '/library/', '/manuals/': '/library/', '/docs/complete/': '/library/' };
+    Object.keys(map).forEach(function (k) { if (here.indexOf(k) === 0) here = map[k]; });
+    document.querySelectorAll('.topnav nav a[href], .topnav .topnav-about').forEach(function (a) {
+      var path = a.getAttribute('href');
+      if (path.charAt(0) === '/' && (path === '/' ? here === '/' : here.indexOf(path) === 0)) a.setAttribute('aria-current', 'page');
+    });
+  })();
+</script>
+<script is:inline>
+  // When the links do not fit beside the brand and the tools (a narrow screen),
+  // give them their own row under the brand.
+  (function () {
+    var bar = document.querySelector('.topnav');
+    var links = bar && bar.querySelector('.topnav-links');
+    if (!links || !window.ResizeObserver) return;
+    var width = -1;
+    function more() {
+      links.classList.toggle('has-more', links.scrollLeft + links.clientWidth < links.scrollWidth - 2);
+    }
+    function fit() {
+      bar.classList.remove('is-stacked');
+      if (links.scrollWidth > links.clientWidth + 1) bar.classList.add('is-stacked');
+      // When the links scroll, the section the reader is in stays in view.
+      var cur = links.querySelector('[aria-current]');
+      if (cur && links.scrollWidth > links.clientWidth + 1) links.scrollLeft = Math.max(0, cur.offsetLeft - links.offsetLeft - (links.clientWidth - cur.offsetWidth) / 2);
+      more();
+    }
+    links.addEventListener('scroll', more, { passive: true });
+    new ResizeObserver(function (entries) {
+      var w = Math.round(entries[0].contentRect.width);
+      if (w !== width) { width = w; fit(); }
+    }).observe(bar);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  })();
+</script>
+<script is:inline>
+  (function () {
+    var KEY = 'starlight-theme';
+    var seg = document.getElementById('themeSeg');
+    if (!seg) return;
+    var mql = window.matchMedia('(prefers-color-scheme: dark)');
+    function stored() {
+      try { var v = localStorage.getItem(KEY); return (v === 'light' || v === 'dark') ? v : 'system'; }
+      catch (e) { return 'system'; }
+    }
+    function resolve(mode) { return mode === 'system' ? (mql.matches ? 'dark' : 'light') : mode; }
+    function apply(mode) {
+      document.documentElement.dataset.theme = resolve(mode);
+      var btns = seg.querySelectorAll('button[data-mode]');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].setAttribute('aria-pressed', String(btns[i].getAttribute('data-mode') === mode));
+      }
+    }
+    seg.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-mode]');
+      if (!b) return;
+      var mode = b.getAttribute('data-mode');
+      try { if (mode === 'system') localStorage.removeItem(KEY); else localStorage.setItem(KEY, mode); } catch (e2) {}
+      apply(mode);
+    });
+    mql.addEventListener('change', function () { if (stored() === 'system') apply('system'); });
+    window.addEventListener('storage', function (e) { if (e.key === KEY) apply(stored()); });
+    apply(stored());
+  })();
+</script>

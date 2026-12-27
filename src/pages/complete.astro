@@ -1,0 +1,107 @@
+---
+// Every manual in reading order, shelf by shelf, each opening on its own page.
+import config from 'virtual:fieldmanual/config';
+import '../styles/fonts.css';
+import GamesLogo from '../components/GamesLogo.astro';
+import HeadStars from '../components/HeadStars.astro';
+import 'virtual:fieldmanual/theme.css';
+import '../styles/pro.css';
+import PageHead from '../components/PageHead.astro';
+import SiteNav from '../components/SiteNav.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { loadCatalog } from '../lib/catalog';
+import { CATEGORIES } from '../lib/categories.mjs';
+
+const { modules } = await loadCatalog();
+const bySlug = new Map(modules.map((m) => [m.slug, m]));
+
+// Each row carries an anchor made from the manual's title, so a link to one
+// manual on this page lands on its row.
+const anchor = (title: string) => title.toLowerCase().replace(/[^\w\- ]/g, '').replace(/ /g, '-');
+let n = 0;
+const shelves = CATEGORIES.map((c) => ({
+  key: c.key,
+  title: c.title,
+  books: c.slugs.map((slug: string) => {
+    const m = bySlug.get(slug);
+    if (!m) throw new Error(`the shelf "${c.key}" lists "${slug}", which has no manual`);
+    return { n: ++n, id: anchor(m.title), url: m.url, title: m.title, short: m.short, toc: m.toc, pdf: m.pdf, epub: m.epub };
+  }),
+}));
+const first = shelves[0]?.books[0];
+---
+<!doctype html>
+<html lang="en" class="fm" data-theme="light">
+  <head>
+    <PageHead title={`Every Manual in Reading Order | ${config.title}`} description={config.descriptions.complete} />
+  </head>
+  <body class="fm">
+    <SiteNav />
+    <main id="main">
+      <div class="page">
+        <GamesLogo word="MANUALS" />
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> <span>/</span> <a href="/library/">Library</a> <span>/</span> Every Manual in Reading Order</nav>
+        <section class="band" aria-labelledby="completeHeading" style="padding-top: 8px">
+          <div class="band-head">
+            <h1 id="completeHeading">Every Manual in Reading Order</h1>
+            <span class="rule" aria-hidden="true"></span>
+            <HeadStars />
+          </div>
+          <p class="band-sub">Start at the top and follow Next at the foot of each page, or pick any manual below. A book lists its chapters under its own row.</p>
+          {first && <p><a class="btn" href={first.url}>Start Reading</a></p>}
+          {shelves.map((s) => (
+            <section class="toc" aria-labelledby={`shelf-${s.key}`}>
+              <div class="toc-head">
+                <h2 id={`shelf-${s.key}`}>{s.title}</h2>
+                <span class="rule" aria-hidden="true"></span>
+              </div>
+              <ol start={s.books[0].n}>
+                {s.books.map((b) => (
+                  <li id={b.id}>
+                    <span class="toc-n" aria-hidden="true">{b.n}</span>
+                    <span class="toc-body">
+                      <a class="toc-title" href={b.url}>{b.title}</a>
+                      {b.toc.length > 0 && (
+                        <ol class="toc-chapters" aria-label={`Chapters of ${b.short}`}>
+                          {b.toc.map((c) => <li><a class="toc-chapter" href={c.url}>{c.title}</a></li>)}
+                        </ol>
+                      )}
+                    </span>
+                    {(b.pdf || b.epub) && (
+                      <span class="vol-actions">
+                        {b.pdf && <a href={b.pdf} download aria-label={`Download ${b.short} as a PDF`}>PDF</a>}
+                        {b.epub && <a href={b.epub} download aria-label={`Download ${b.short} as an EPUB`}>EPUB</a>}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))}
+        </section>
+      </div>
+    </main>
+    <SiteFooter />
+  </body>
+</html>
+
+<style>
+  .toc { margin-top: 34px; }
+  .toc-head { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+  .toc-head h2 { margin: 0; font-family: var(--font-display); font-size: 20px; color: var(--accent); }
+  .toc-head .rule { flex: 1; height: 2px; background: var(--line-color); }
+  .toc ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); column-gap: 36px; }
+  .toc li { display: flex; align-items: center; gap: 12px; padding: 10px 6px 13px; border-bottom: 1px solid var(--line-soft); scroll-margin-top: 90px; }
+  .toc li:target { background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: var(--radius-s); }
+  .toc-n { flex: none; width: 2.2em; text-align: right; font-family: var(--font-mono); font-size: 13px; color: var(--fg-muted); }
+  .toc-body { flex: 1; min-width: 0; }
+  .toc-title { display: block; padding: 4px 0; font-weight: 600; line-height: 1.35; color: var(--fg-strong); text-decoration: none; }
+  .toc-title:hover, .toc-chapter:hover { color: var(--accent); text-decoration: underline; }
+  /* A book's chapters sit under its row, one per line, in the book's own order. */
+  .toc .toc-chapters { display: block; list-style: decimal; margin: 2px 0 0; padding-left: 1.6em; color: var(--fg-muted); font-size: 14px; }
+  .toc .toc-chapters li { display: list-item; padding: 3px 0; border: 0; scroll-margin-top: 0; }
+  .toc-chapter { color: var(--fg-body); text-decoration: none; line-height: 1.4; }
+  .toc .vol-actions { flex: none; margin: 0; padding: 0; }
+  /* The header wraps to several lines on phones, so linked rows stop lower. */
+  @media (max-width: 760px) { .toc li { scroll-margin-top: 190px; } }
+</style>

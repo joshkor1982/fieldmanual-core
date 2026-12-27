@@ -1,0 +1,70 @@
+---
+// One page per shelf: the manuals on it, each with its cover.
+import config from 'virtual:fieldmanual/config';
+import '../styles/fonts.css';
+import GamesLogo from '../components/GamesLogo.astro';
+import HeadStars from '../components/HeadStars.astro';
+import 'virtual:fieldmanual/theme.css';
+import '../styles/pro.css';
+import PageHead from '../components/PageHead.astro';
+import SiteNav from '../components/SiteNav.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import Cover from '../components/Cover.astro';
+import CategoryIcon from '../components/CategoryIcon.astro';
+import { loadCatalog } from '../lib/catalog';
+import { CATEGORIES } from '../lib/categories.mjs';
+
+export async function getStaticPaths() {
+  return CATEGORIES.map((c) => ({ params: { cat: c.key }, props: { category: c } }));
+}
+
+const { category } = Astro.props;
+const { modules } = await loadCatalog();
+const shelf = modules.filter((m) => m.category === category.key);
+// The featured shelf keeps its reading order; every other shelf is A to Z.
+if (!category.featured) shelf.sort((a, b) => a.short.toLowerCase().localeCompare(b.short.toLowerCase()));
+// A shelf names what a book's parts are called (`unit` in the config): chapters
+// on a shelf of books, pages anywhere else.
+const unit = (n: number) => category.unit + (n === 1 ? '' : 's');
+---
+<!doctype html>
+<html lang="en" class="fm" data-theme="light">
+  <head>
+    <PageHead title={`${category.title} | ${config.title}`} description={category.blurb} />
+  </head>
+  <body class="fm">
+    <SiteNav />
+    <main id="main">
+      <div class="page">
+        <GamesLogo word="MANUALS" />
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> <span>/</span> <a href="/library/">Library</a> <span>/</span> {category.title}</nav>
+        <section class="band" aria-labelledby="catHeading" style="padding-top: 8px">
+          <div class="band-head">
+            <CategoryIcon name={category.icon} />
+            <h1 id="catHeading">{category.title}</h1>
+            <span class="rule" aria-hidden="true"></span>
+            <HeadStars />
+          </div>
+          <p class="band-sub">{category.blurb}</p>
+          <div class="shelf-grid">
+            {shelf.map((b, i) => (
+              <article class="vol">
+                <a class="vol-cover" href={b.url} tabindex="-1" aria-hidden="true">
+                  <Cover slug={b.slug} loading={i < 8 ? 'eager' : 'lazy'} />
+                </a>
+                <h3>{b.short}</h3>
+                {b.kind === 'book' && <p class="vol-meta">{b.chapters} {unit(b.chapters)}</p>}
+                <div class="vol-actions">
+                  <a href={b.url} aria-label={`Read ${b.label}`}>Read</a>
+                  {b.pdf && <a href={b.pdf} download aria-label={`Download ${b.label} as a PDF`} title="PDF">PDF</a>}
+                  {b.epub && <a href={b.epub} download aria-label={`Download ${b.label} as an EPUB`} title="EPUB">EPUB</a>}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      </div>
+    </main>
+    <SiteFooter />
+  </body>
+</html>

@@ -1,0 +1,19 @@
+---
+// The deck list moved into Games, where each deck has its own card.
+// This address stays so older links keep working: it forwards to Games.
+import config from 'virtual:fieldmanual/config';
+const games = new URL('/games/', Astro.site).href;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>{`Flash Cards | ${config.title}`}</title>
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={games} />
+    <meta http-equiv="refresh" content="0; url=/games/" />
+  </head>
+  <body>
+    <p><a href="/games/">Flash Cards are in Games.</a></p>
+  </body>
+</html>

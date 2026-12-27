@@ -1,0 +1,130 @@
+---
+// Every manual in the library, A to Z.
+import config from 'virtual:fieldmanual/config';
+import '../styles/fonts.css';
+import GamesLogo from '../components/GamesLogo.astro';
+import HeadStars from '../components/HeadStars.astro';
+import 'virtual:fieldmanual/theme.css';
+import '../styles/pro.css';
+import PageHead from '../components/PageHead.astro';
+import SiteNav from '../components/SiteNav.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import Cover from '../components/Cover.astro';
+import { loadCatalog } from '../lib/catalog';
+
+const { modules } = await loadCatalog();
+const shelf = [...modules].sort((a, b) => a.short.toLowerCase().localeCompare(b.short.toLowerCase()));
+
+// Group the shelf by first letter so the page reads as A to Z sections, not one wall.
+const groups = [];
+for (const b of shelf) {
+  const ch = b.short.replace(/^(The|A|An)\s+/i, '')[0].toUpperCase();
+  const letter = /[A-Z]/.test(ch) ? ch : '#';
+  const last = groups[groups.length - 1];
+  if (last && last.letter === letter) last.books.push(b);
+  else groups.push({ letter, books: [b] });
+}
+groups.sort((a, b) => a.letter.localeCompare(b.letter));
+const present = new Set(groups.map((g) => g.letter));
+const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const count = (n: number) => (n === 1 ? '1 Manual' : `${n} Manuals`);
+let n = 0;
+---
+<!doctype html>
+<html lang="en" class="fm" data-theme="light">
+  <head>
+    <PageHead title={`All Manuals | ${config.title}`} description={config.descriptions.manuals} />
+  </head>
+  <body class="fm">
+    <SiteNav />
+    <main id="main">
+      <div class="page">
+        <GamesLogo word="MANUALS" />
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> <span>/</span> <a href="/library/">Library</a> <span>/</span> All Manuals</nav>
+        <section class="band" aria-labelledby="allHeading" style="padding-top: 8px">
+          <div class="band-head">
+            <h1 id="allHeading">All Manuals</h1>
+            <span class="rule" aria-hidden="true"></span>
+            <HeadStars />
+          </div>
+          <nav class="az-jump" aria-label="Jump to a letter">
+            {alphabet.map((l) => present.has(l)
+              ? <a href={`#letter-${l}`}>{l}</a>
+              : <span aria-hidden="true">{l}</span>)}
+          </nav>
+          {groups.map((g) => (
+            <div class="az-group" id={`letter-${g.letter}`}>
+              <div class="az-head">
+                <h3>{g.letter}</h3>
+                <span class="rule" aria-hidden="true"></span>
+                <span class="az-count">{count(g.books.length)}</span>
+              </div>
+              <div class="shelf-grid">
+                {g.books.map((b) => (
+                  <article class="vol">
+                    <a class="vol-cover" href={b.url} aria-label={`Read ${b.short}`}>
+                      <Cover slug={b.slug} loading={n++ < 12 ? 'eager' : 'lazy'} />
+                    </a>
+                    <h3>{b.short}</h3>
+                    <div class="vol-actions">
+                      <a href={b.url} aria-label={`Read ${b.short}`}>Read</a>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
+      </div>
+    </main>
+    <SiteFooter />
+    <script>
+      // Tell the styles how tall the pinned header and key row are, at any width.
+      const nav = document.querySelector<HTMLElement>('.topnav');
+      const keys = document.querySelector<HTMLElement>('.az-jump');
+      if (nav && keys) {
+        const measure = () => {
+          const pinned = getComputedStyle(nav).position === 'sticky';
+          const root = document.documentElement.style;
+          root.setProperty('--nav-h', `${pinned ? nav.offsetHeight : 0}px`);
+          root.setProperty('--keys-h', `${keys.offsetHeight}px`);
+        };
+        measure();
+        const sizes = new ResizeObserver(measure);
+        sizes.observe(nav);
+        sizes.observe(keys);
+      }
+    </script>
+  </body>
+</html>
+
+<style>
+  /* The letter keys stay under the site header while the shelf scrolls. --nav-h is the
+     header's height, measured by the script above; the groups stop just below the keys. */
+  .az-jump {
+    display: flex; flex-wrap: wrap; gap: 10px 8px;
+    position: sticky; top: var(--nav-h, 58px); z-index: 20;
+    margin: -6px -12px 16px; padding: 10px 12px 14px;
+    background: var(--bg-page); border-bottom: 1px solid var(--line-soft);
+  }
+  .az-jump a, .az-jump span {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px; padding: 0 0 2px; border-radius: 8px;
+    font-family: var(--font-display); font-weight: 600; font-size: 15px;
+  }
+  .az-jump a { text-decoration: none; }
+  .az-jump a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .az-jump span { color: var(--fg-muted); opacity: .45; border: 1px solid var(--line-color); }
+  .az-group { scroll-margin-top: calc(var(--nav-h, 58px) + var(--keys-h, 59px) + 18px); margin-bottom: 34px; }
+  .az-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .az-head h3 { margin: 0; font-family: var(--font-display); font-size: 28px; color: var(--accent); min-width: 1.2em; }
+  .az-head .rule { flex: 1; height: 2px; background: var(--line-color); }
+  .az-count { color: var(--fg-strong); font-size: 14px; white-space: nowrap; }
+  /* Phones: the site header scrolls away, and the keys become one row to swipe. */
+  @media (max-width: 760px) {
+    :global(.fm .topnav) { position: static; }
+    .az-jump { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .az-jump::-webkit-scrollbar { display: none; }
+    .az-jump a, .az-jump span { flex: none; }
+  }
+</style>

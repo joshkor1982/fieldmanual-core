@@ -1,0 +1,465 @@
+---
+// One flash card deck: basic cards by default, advanced ones behind their own key.
+import config from 'virtual:fieldmanual/config';
+import '../styles/fonts.css';
+import GamesLogo from '../components/GamesLogo.astro';
+import HeadStars from '../components/HeadStars.astro';
+import 'virtual:fieldmanual/theme.css';
+import '../styles/pro.css';
+import PageHead from '../components/PageHead.astro';
+import SiteNav from '../components/SiteNav.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { DECKS, NOTES } from 'virtual:fieldmanual/data';
+import { cardRef } from '../lib/manual_refs.mjs';
+
+export function getStaticPaths() {
+  return DECKS.map((deck) => ({ params: { deck: deck.key }, props: { deck } }));
+}
+const { deck } = Astro.props;
+const notes = NOTES[deck.key] ?? {};
+// A card carries its note and the manual section it comes from, for the Learn More key.
+const cards = deck.cards.map((c) => {
+  const card = { ...c, note: c.note || notes[c.name] || '' };
+  return { ...card, ref: cardRef(deck.key, card) };
+});
+// Decks of products keep one question; the others fit the question to the card.
+// The back key lands on the deck's own section of the Games page.
+const back = `/games/#flash-cards-${deck.section.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+const fixedPrompt = config.flashcards.fixedPrompt.includes(deck.key) ? deck.prompt : '';
+---
+<!doctype html>
+<html lang="en" class="fm" data-theme="light">
+  <head>
+    <PageHead title={`${deck.title} Flash Cards | ${config.title}`} description={`Flash card game: ${deck.title}.`} />
+  </head>
+  <body class="fm">
+    <SiteNav />
+    <main id="main">
+      <div class="page">
+        <GamesLogo word="FLASH CARDS" small />
+        <section class="band fc" aria-labelledby="fcHeading" style="padding-top: 8px">
+          <div class="band-head">
+            <h1 id="fcHeading">{deck.title} Flash Cards</h1>
+            <span class="rule" aria-hidden="true"></span>
+            <HeadStars />
+          </div>
+          <div class="head-actions">
+            <a class="btn btn-small" href={back}>All Games</a>
+          </div>
+
+          <div class="fc-bar" aria-live="polite">
+            <span id="fcCount"></span>
+            <span id="fcScore"></span>
+            <span id="fcStreak"></span>
+            <span id="fcBest"></span>
+          </div>
+
+          <div id="fcPlay" hidden>
+            <div class="fc-stage">
+              <div class="fc-card" id="fcCard">
+                <div class="fc-face fc-front">
+                  <img id="fcLogo" alt="" width="96" height="96" hidden />
+                  <div class="fc-mono" id="fcMono" hidden></div>
+                  <h2 id="fcName"></h2>
+                  <p class="fc-prompt" id="fcPrompt">{deck.prompt}</p>
+                </div>
+                <div class="fc-face fc-back">
+                  <p class="fc-verdict" id="fcVerdict"></p>
+                  <h2 id="fcBackName"></h2>
+                  <p class="fc-answer" id="fcAnswer"></p>
+                  <p class="fc-note" id="fcNote"></p>
+                  <p class="fc-picked" id="fcPicked" hidden></p>
+                  <a class="btn btn-small fc-more" id="fcMore" target="_blank" rel="noopener" hidden>Learn More</a>
+                </div>
+              </div>
+            </div>
+            <div class="fc-choices" id="fcChoices" role="group" aria-label="Answers"></div>
+            <div class="fc-actions">
+              <button type="button" class="btn fc-primary" id="fcNext" hidden><span>Next Card</span></button>
+            </div>
+            <div class="fc-leave">
+              <button type="button" class="btn btn-small" id="fcRestart">Start Over</button>
+              <button type="button" class="btn btn-small" id="fcStop">End Round</button>
+              <button type="button" class="btn btn-small" id="fcHelp" aria-haspopup="dialog">Help</button>
+            </div>
+          </div>
+
+          <dialog class="how-box" id="fcHow" aria-labelledby="fcHowTitle">
+            <h2 id="fcHowTitle">How to Play</h2>
+            <ul id="fcHowList"><li>The card shows a name. Pick what it does from the four answers.</li><li>The card flips to show the answer and why.</li><li class="fc-keyline">Keys 1 to 4 pick an answer. Enter moves to the next card.</li></ul>
+            <form method="dialog"><button class="btn btn-small" autofocus>Got It</button></form>
+          </dialog>
+          <div id="fcDone" hidden>
+            <div class="fc-result">
+              <p class="fc-grade" id="fcGrade"></p>
+              <h2 id="fcResult"></h2>
+              <p id="fcResultNote"></p>
+              <div id="fcMissed"></div>
+              <div class="fc-actions" id="fcStartBtns">
+              </div>
+              <div class="fc-actions" id="fcEndBtns" hidden>
+                <button type="button" class="btn fc-primary" id="fcTry">Try Again</button>
+                <button type="button" class="btn" id="fcRetry" hidden>Replay the Ones I Missed</button>
+                <button type="button" class="btn" id="fcChange">Change the Round</button>
+                <a class="btn" href={back} id="fcQuit">All Games</a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <SiteFooter />
+    <script type="application/json" id="fcData" set:html={JSON.stringify({ key: deck.key, store: `${config.storagePrefix}-flashcards-${deck.key}`, logoDir: config.subjectLogos.dir, logos: cards.some((c) => c.logo), prompt: fixedPrompt, cards })}></script>
+    <style is:global>
+      .fc-bar { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: .92rem; color: var(--fg-muted); margin: 0 0 1.25rem; }
+      .fc-bar #fcScore { color: var(--fg-strong); font-weight: 600; }
+      .fc-bar #fcBest { color: var(--brand-gold); }
+      .fc-stage { perspective: 1400px; max-width: 40rem; margin: 0 auto 1.5rem; }
+      /* Both faces share one grid cell, so the card grows to fit its taller face
+         and a long answer never spills out of it. */
+      .fc-card { position: relative; display: grid; min-height: 19rem; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.2,.7,.2,1); }
+      .fc-card.is-flipped { transform: rotateY(180deg); }
+      .fc-face { grid-area: 1 / 1; min-width: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; padding: 1.5rem; text-align: center; background: var(--bg-raised); border: 2px solid var(--fg-strong); border-radius: 22px 22px 22px 6px; box-shadow: 5px 5px 0 var(--accent); }
+      .fc-back { transform: rotateY(180deg); }
+      .fc-back h2 { font-size: 1.3rem !important; }
+      .fc-face h2 { margin: 0; font-size: 1.7rem; color: var(--fg-strong); }
+      .fc-front img { width: 96px; height: 96px; object-fit: contain; background: #fff; border-radius: 14px; padding: 10px; }
+      .fc-mono { width: 96px; height: 96px; border-radius: 14px; display: grid; place-items: center; font: 700 2.2rem 'Chakra Petch', sans-serif; color: var(--accent); border: 2px solid var(--line-color); }
+      .fc-prompt { margin: 0; color: var(--fg-muted); }
+      .fc-verdict { margin: 0; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: .85rem; }
+      .fc-verdict.is-right { color: var(--fc-good); }
+      .fc-verdict.is-wrong { color: var(--fc-bad); }
+      /* Right is a blue check, wrong is a red cross. */
+      .fc-verdict::before, .fc-choice:is(.is-right, .is-wrong)::after { content: '\2715'; font: 700 1rem/1 system-ui, sans-serif; color: var(--fc-bad); }
+      .fc-verdict.is-right::before, .fc-choice.is-right::after { content: '\2713'; color: var(--fc-good); }
+      .fc-verdict::before { margin-right: .45rem; }
+      .fc-choice:is(.is-right, .is-wrong)::after { flex: none; margin-left: auto; align-self: center; }
+      .fc-answer { margin: 0; font-size: 1.1rem; font-weight: 600; color: var(--fg-strong); max-width: 32rem; }
+      .fc-more { margin-top: .5rem; }
+      .fc-picked { margin: .1rem 0 0; font-size: .85rem; line-height: 1.4; color: var(--fg-muted); max-width: 34rem; }
+      .fc-choices:focus { outline: none; }
+      @media (hover: none) { .fc-keyline { display: none; } }
+      /* While a round is on, the card takes the room the logo had. */
+      .page:has(#fcPlay:not([hidden])) > .gm-logo { display: none; }
+      .fc-note { margin: .2rem 0 0; font-size: .95rem; line-height: 1.45; color: var(--fg-body); max-width: 34rem; }
+      .fc-missed p { margin: .25rem 0 0; color: var(--fg-muted); font-size: .92rem; }
+      .fc-choices { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; max-width: 60rem; margin: 0 auto; }
+      @media (max-width: 760px) { .fc-choices { grid-template-columns: 1fr; } .fc-card { min-height: 20rem; } .fc-face { padding: 1.25rem 1.1rem; } }
+      .fc-choice { display: flex; gap: .7rem; align-items: flex-start; text-align: left; font: inherit; color: var(--fg-body); background: var(--bg-page); border: 2px solid var(--fg-strong); border-radius: 16px; padding: .85rem 1rem; cursor: pointer; box-shadow: 3px 3px 0 var(--accent); transition: transform .08s, box-shadow .08s; }
+      .fc-choice:hover:not(:disabled), .fc-choice:focus-visible { transform: translate(-1px,-1px); box-shadow: 5px 5px 0 var(--accent); }
+      .fc-choice.is-pressed { transform: translate(3px, 3px); box-shadow: none; }
+      .fc-choice .n { font: 600 .85rem 'IBM Plex Mono', monospace; color: var(--fg-muted); padding-top: .15rem; }
+      .fc-choice:disabled { cursor: default; box-shadow: none; opacity: .62; }
+      .fc-choice.is-right { opacity: 1; border-color: var(--fc-good); background: color-mix(in srgb, var(--fc-good) 16%, var(--bg-page)); }
+      .fc-choice.is-wrong { opacity: 1; border-color: var(--fc-bad); background: color-mix(in srgb, var(--fc-bad) 14%, var(--bg-page)); }
+      .fc-actions { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; margin: 1.5rem 0 .5rem; min-height: 3rem; }
+      .fc-leave { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; margin: 1.1rem 0 0; }
+      @media (hover: none) { .fc-keys { display: none; } }
+      /* How to play opens from the Help key; it is not printed above each question. */
+      .how-box { box-sizing: border-box; padding: 1.2rem 1.4rem 1.1rem; max-width: 26rem; width: calc(100vw - 2rem); border: 2px solid var(--fg-strong); border-radius: 16px 16px 16px 4px; background: var(--bg-raised); color: var(--fg-body); box-shadow: 6px 6px 0 var(--accent); }
+      .how-box::backdrop { background: rgb(8 12 20 / .55); }
+      .how-box h2 { margin: 0 0 .7rem; font: 700 .8rem var(--font-display, 'Chakra Petch', sans-serif); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+      .how-box ul { margin: 0 0 1.1rem; padding: 0; list-style: none; display: grid; gap: .5rem; }
+      .how-box li { font-size: .95rem; line-height: 1.45; padding-left: 1.1rem; position: relative; }
+      .how-box li::before { content: ''; position: absolute; left: 0; top: .55em; width: 6px; height: 6px; background: var(--accent); rotate: 45deg; }
+      .how-box .tile-stars { top: 14px; right: 16px; }
+      .fc-keys { text-align: center; color: var(--fg-muted); font-size: .85rem; margin: 0; }
+      .fc-result { max-width: 46rem; margin: 0 auto; text-align: center; }
+      .fc-grade { margin: 1rem 0 0; font: 700 .95rem 'Chakra Petch', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--brand-gold); min-height: 1.2em; }
+      .fc-result h2#fcResult { font-size: 3rem; line-height: 1.1; }
+      .fc-primary { background: var(--fg-strong); color: var(--bg-page); }
+      .fc-result h2 { font-size: 2rem; margin: .5rem 0; color: var(--fg-strong); }
+      .fc-missed { text-align: left; margin: 1.25rem 0; border-top: 1px solid var(--line-color); }
+      .fc-missed div { padding: .55rem 0; border-bottom: 1px solid var(--line-color); }
+      .fc-missed b { color: var(--fg-strong); }
+      .fc [hidden] { display: none !important; }
+      .fc { --fc-good: var(--fg-strong); --fc-bad: var(--danger); }
+      .fm .head-actions { display: flex; flex-wrap: wrap; gap: 14px; margin: -4px 0 26px; }
+      @media screen {
+        .fm .fc-face {
+          --fg-body: var(--paper-ink-body); --fg-strong: var(--paper-ink-strong); --fg-muted: var(--paper-ink-muted); --accent: var(--paper-ink-strong); --brand-gold: var(--paper-ink-accent); --line-color: #cfc6b6; --fc-good: var(--paper-ink-strong); --fc-bad: var(--paper-ink-accent);
+          position: relative; color: var(--paper-ink-body); background: none; border: 0; border-radius: 0; box-shadow: none; isolation: isolate;
+        }
+        .fc-face::before {
+          content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+          background: radial-gradient(ellipse at center, transparent 62%, rgba(110, 98, 78, .07)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1414' preserveAspectRatio='none'%3E%3Cpath d='M0.9 0.0 L40.8 0.1 L80.8 0.4 L120.7 0.4 L160.6 0.4 L200.5 0.5 L240.5 0.2 L280.4 0.2 L320.3 0.3 L360.3 0.6 L400.2 0.2 L440.1 0.1 L480.0 0.0 L520.0 0.3 L559.9 0.5 L599.8 0.0 L639.7 0.5 L679.7 0.9 L719.6 1.0 L759.5 1.1 L799.5 0.8 L839.4 0.4 L879.3 0.4 L919.2 0.0 L959.2 0.0 L999.1 0.0 L1000.0 0.9 L1000.0 41.2 L1000.0 81.6 L999.7 121.9 L999.7 162.3 L999.5 202.6 L999.5 243.0 L999.4 283.3 L999.4 323.7 L999.6 364.0 L999.2 404.4 L998.9 444.7 L998.9 485.1 L998.9 525.4 L999.1 565.8 L999.3 606.1 L999.5 646.5 L999.9 686.8 L999.6 727.2 L999.7 767.5 L999.4 807.9 L999.5 848.2 L999.1 888.6 L998.9 928.9 L999.4 969.3 L999.6 1009.6 L999.2 1050.0 L999.3 1090.3 L998.9 1130.7 L999.0 1171.0 L999.4 1211.4 L999.3 1251.7 L999.0 1292.1 L999.2 1332.4 L999.6 1372.8 L999.7 1413.1 L999.1 1413.6 L959.2 1413.3 L919.2 1413.7 L879.3 1413.9 L839.4 1414.0 L799.5 1414.0 L759.5 1413.7 L719.6 1414.0 L679.7 1414.0 L639.7 1414.0 L599.8 1414.0 L559.9 1413.8 L520.0 1414.0 L480.0 1413.9 L440.1 1414.0 L400.2 1414.0 L360.3 1414.0 L320.3 1414.0 L280.4 1413.6 L240.5 1413.3 L200.5 1413.5 L160.6 1413.1 L120.7 1413.4 L80.8 1413.5 L40.8 1413.2 L0.9 1413.0 L0.0 1413.1 L0.4 1372.8 L0.2 1332.4 L0.0 1292.1 L0.2 1251.7 L0.1 1211.4 L0.0 1171.0 L0.0 1130.7 L0.0 1090.3 L0.1 1050.0 L0.0 1009.6 L0.1 969.3 L0.0 928.9 L0.0 888.6 L0.4 848.2 L0.4 807.9 L0.5 767.5 L0.8 727.2 L0.5 686.8 L0.2 646.5 L0.6 606.1 L0.8 565.8 L0.6 525.4 L0.3 485.1 L0.6 444.7 L1.0 404.4 L0.7 364.0 L1.1 323.7 L1.1 283.3 L1.1 243.0 L1.0 202.6 L0.7 162.3 L0.3 121.9 L0.7 81.6 L0.4 41.2 L0.6 0.9Z' fill='%23f7f2e7' stroke='%236e5836' stroke-opacity='.22' stroke-width='.7' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+          filter: drop-shadow(0 1px 1.5px rgba(24, 18, 8, .4)) drop-shadow(0 10px 18px rgba(24, 18, 8, .28));
+        }
+        :root[data-theme='dark'] .fc-face::before { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .7)) drop-shadow(0 14px 26px rgba(0, 0, 0, .6)); }
+        .fc-face::after {
+          content: ''; position: absolute; inset: 1px; z-index: 5; pointer-events: none;
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .31  0 0 0 0 .245  0 0 0 0 .17  0 0 0 .55 -.14'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .43  0 0 0 0 .345  0 0 0 0 .24  0 0 0 .3 -.08'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23m)'/%3E%3C/svg%3E"); background-size: 240px 240px, 600px 600px;
+          mix-blend-mode: multiply; opacity: .36;
+        }
+        /* A logo is printed on the card, not stuck on as a white tile. */
+        .fm .fc-front img { background: none; mix-blend-mode: multiply; }
+      }
+    </style>
+    <script is:inline>
+      (function () {
+        var data = JSON.parse(document.getElementById('fcData').textContent);
+        var STORE = data.store;
+        var $ = function (id) { return document.getElementById(id); };
+        var card = $('fcCard'), choices = $('fcChoices'), next = $('fcNext');
+        var ROUND = STORE + '-round';
+        var lastSize = 10;
+        var queue = [], at = 0, score = 0, streak = 0, missed = [], answered = false, current = null, replay = false;
+        // A card is basic unless it is marked advanced. A default round plays the basic ones.
+        var BASIC = data.cards.filter(function (c) { return c.level !== 'advanced'; }), ADV = data.cards.filter(function (c) { return c.level === 'advanced'; });
+        if (!BASIC.length) { BASIC = ADV; ADV = []; }
+        // The question fits the card: a command does something, an error means something.
+        function promptFor(c) {
+          if (data.prompt) return data.prompt;
+          if (/error|symptom|failure|status|message|fault|problem/i.test(c.group + ' ' + c.name)) return 'What does this mean?';
+          if (/^-|^[a-z][a-z0-9_.-]* \S|--/.test(c.name)) return 'What does this do?';
+          return 'Which line describes this?';
+        }
+        var byName = {};
+        data.cards.forEach(function (c) { byName[c.name] = c; });
+        // The round is saved after every step, so a page reload resumes it
+        // instead of dealing a new one.
+        function save() {
+          try {
+            sessionStorage.setItem(ROUND, JSON.stringify({
+              size: lastSize, queue: queue.map(function (c) { return c.name; }), at: at, score: score, streak: streak,
+              missed: missed.map(function (c) { return c.name; }), replay: replay,
+            }));
+          } catch (e) { /* storage unavailable */ }
+        }
+        function restore() {
+          try {
+            var r = JSON.parse(sessionStorage.getItem(ROUND) || 'null');
+            if (!r || r.done || !r.queue || r.at >= r.queue.length) return false;
+            var cards = r.queue.map(function (n) { return byName[n]; });
+            if (cards.some(function (c) { return !c; })) return false;
+            queue = cards; at = r.at; score = r.score; streak = r.streak; lastSize = r.size || 0; replay = !!r.replay;
+            missed = r.missed.map(function (n) { return byName[n]; }).filter(Boolean);
+            return true;
+          } catch (e) { return false; }
+        }
+
+        function shuffle(list) {
+          var a = list.slice();
+          for (var i = a.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var t = a[i]; a[i] = a[j]; a[j] = t;
+          }
+          return a;
+        }
+        // Three wrong answers: cards of the same level and group first, then
+        // the same level, then any other card. A basic card is never set
+        // against advanced answers while basic ones remain.
+        function wrongFor(c) {
+          var level = c.level === 'advanced' ? ADV : BASIC;
+          var others = level.filter(function (o) { return o.answer !== c.answer; });
+          if (others.length < 3) others = data.cards.filter(function (o) { return o.answer !== c.answer; });
+          var same = shuffle(others.filter(function (o) { return o.group === c.group; }));
+          var rest = shuffle(others.filter(function (o) { return o.group !== c.group; }));
+          return same.concat(rest).slice(0, 3).map(function (o) { return o.answer; });
+        }
+        function best() {
+          try { return JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { return null; }
+        }
+        function showBest() {
+          var b = best();
+          $('fcBest').textContent = b ? 'Best ' + b.score + ' of ' + b.total : '';
+        }
+        function bar() {
+          $('fcCount').textContent = 'Card ' + Math.min(at + 1, queue.length) + ' of ' + queue.length;
+          $('fcScore').textContent = 'Score ' + score;
+          $('fcStreak').textContent = 'Streak ' + streak;
+        }
+        function show() {
+          current = queue[at];
+          answered = false;
+          card.classList.remove('is-flipped');
+          next.hidden = true;
+          var logo = $('fcLogo'), mono = $('fcMono');
+          if (current.logo) {
+            logo.src = data.logoDir + '/' + current.logo + '.svg';
+            logo.hidden = false; mono.hidden = true;
+          } else if (data.logos) {
+            mono.textContent = current.name.replace(/[^A-Za-z]/g, '').slice(0, 2);
+            mono.hidden = false; logo.hidden = true;
+          } else { logo.hidden = true; mono.hidden = true; }
+          $('fcName').textContent = current.name;
+          $('fcPrompt').textContent = promptFor(current);
+          choices.innerHTML = '';
+          shuffle([current.answer].concat(wrongFor(current))).forEach(function (text, i) {
+            var b = document.createElement('button');
+            b.type = 'button'; b.className = 'fc-choice';
+            var n = document.createElement('span'); n.className = 'n'; n.setAttribute('aria-hidden', 'true'); n.textContent = String(i + 1);
+            var t = document.createElement('span'); t.textContent = text;
+            b.appendChild(n); b.appendChild(t);
+            b.addEventListener('click', function () { pick(b, text); });
+            choices.appendChild(b);
+          });
+          // Focus sits on the answers, so Tab starts at the first one.
+          choices.tabIndex = -1; choices.focus({ preventScroll: true });
+          bar();
+        }
+        function pick(button, text) {
+          if (answered) return;
+          answered = true;
+          var right = text === current.answer;
+          if (right) { score++; streak++; } else { streak = 0; missed.push(current); }
+          Array.prototype.forEach.call(choices.children, function (b) {
+            b.disabled = true;
+            if (b.lastChild.textContent === current.answer) b.classList.add('is-right');
+          });
+          if (!right) button.classList.add('is-wrong');
+          var v = $('fcVerdict');
+          v.textContent = right ? 'Correct' : 'Not Quite';
+          v.className = 'fc-verdict ' + (right ? 'is-right' : 'is-wrong');
+          $('fcBackName').textContent = current.name;
+          $('fcAnswer').textContent = current.answer;
+          $('fcNote').textContent = current.note || '';
+          // Learn More opens the manual at the section this card comes from.
+          $('fcMore').hidden = !current.ref; if (current.ref) $('fcMore').href = current.ref;
+          // A wrong pick is named: the line chosen belongs to another card.
+          var owner = right ? null : data.cards.filter(function (o) { return o.answer === text; })[0];
+          $('fcPicked').hidden = !owner;
+          if (owner) $('fcPicked').textContent = 'The line you picked describes ' + owner.name + '.';
+          card.classList.add('is-flipped');
+          next.firstElementChild.textContent = at + 1 < queue.length ? 'Next Card' : 'See My Score';
+          next.hidden = false;
+          next.focus({ preventScroll: true });
+          setTimeout(function () { var r = card.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 80);
+          bar();
+          at++; save(); at--;
+        }
+        function advance() {
+          if (!answered) return;
+          at++;
+          if (at < queue.length) { save(); show(); } else finish();
+        }
+        // The result screen is saved too, so a reload shows the same result
+        // instead of dealing a new round.
+        function finish() {
+          var total = queue.length, b = best();
+          var isBest = !replay && (!b || score / total > b.score / b.total || (score / total === b.score / b.total && total > b.total));
+          if (isBest) { try { localStorage.setItem(STORE, JSON.stringify({ score: score, total: total })); } catch (e) { /* private mode */ } }
+          var result = {
+            done: true, score: score, total: total, size: lastSize,
+            note: replay ? 'A replay of the cards you missed. It does not change your best round.' : isBest ? 'That is your best round on this deck.' : 'Your best is ' + b.score + ' of ' + b.total + '.',
+            missed: missed.map(function (c) { return c.name; }),
+          };
+          try { sessionStorage.setItem(ROUND, JSON.stringify(result)); } catch (e) { /* storage unavailable */ }
+          showResult(result);
+        }
+        function showResult(r) {
+          missed = r.missed.map(function (n) { return byName[n]; }).filter(Boolean);
+          $('fcResult').textContent = r.score + ' of ' + r.total + ' (' + Math.round((r.score / r.total) * 100) + '%)';
+          $('fcResultNote').textContent = r.note;
+          var pct = r.score / r.total;
+          $('fcGrade').textContent = pct === 1 ? 'Perfect Round' : pct >= 0.9 ? 'Outstanding' : pct >= 0.7 ? 'Strong Round' : pct >= 0.5 ? 'Getting There' : 'Keep Drilling';
+          $('fcStartBtns').hidden = true; $('fcEndBtns').hidden = false;
+          lastSize = r.size || 0;
+          $('fcStartBtns').innerHTML = '';
+          var box = $('fcMissed');
+          box.innerHTML = '';
+          if (missed.length) {
+            box.className = 'fc-missed';
+            missed.forEach(function (c) {
+              var row = document.createElement('div');
+              var name = document.createElement('b'); name.textContent = c.name + ': ';
+              row.appendChild(name); row.appendChild(document.createTextNode(c.answer));
+              if (c.note) { var note = document.createElement('p'); note.textContent = c.note; row.appendChild(note); }
+              box.appendChild(row);
+            });
+          } else { box.className = ''; }
+          $('fcRetry').hidden = !missed.length;
+          $('fcPlay').hidden = true; $('fcDone').hidden = false;
+          $('fcCount').textContent = 'Round finished';
+          $('fcScore').textContent = 'Score ' + r.score;
+          $('fcStreak').textContent = '';
+          showBest();
+        }
+        // The start screen: nothing is dealt until the player picks a round length.
+        function showStart() {
+          $('fcResult').textContent = 'Choose a Round';
+          $('fcResultNote').textContent = ADV.length
+            ? 'This deck has ' + BASIC.length + ' basic cards, easy to hard, and ' + ADV.length + ' advanced cards for later.'
+            : 'This deck has ' + BASIC.length + ' cards, easy to hard.';
+          var btns = $('fcStartBtns');
+          btns.innerHTML = '';
+          var sizes = [];
+          if (BASIC.length > 10) sizes.push([10, 'Play 10 Cards']);
+          if (BASIC.length > 20) sizes.push([20, 'Play 20 Cards']);
+          sizes.push([0, ADV.length ? 'Play All ' + BASIC.length + ' Basics' : 'Play the Whole Deck']);
+          if (ADV.length) sizes.push(['adv', 'Advanced Cards']);
+          sizes.forEach(function (size, i) {
+            var b = document.createElement('button');
+            b.type = 'button'; b.className = 'btn' + (i === 0 ? ' fc-primary' : ''); b.textContent = size[1];
+            b.addEventListener('click', function () { round(size[0]); });
+            btns.appendChild(b);
+          });
+          $('fcGrade').textContent = '';
+          $('fcStartBtns').hidden = false; $('fcEndBtns').hidden = true;
+          try { sessionStorage.removeItem(ROUND); } catch (e) { /* storage unavailable */ }
+          $('fcMissed').innerHTML = ''; $('fcMissed').className = '';
+          $('fcRetry').hidden = true;
+          $('fcPlay').hidden = true; $('fcDone').hidden = false;
+          $('fcCount').textContent = '';
+          $('fcScore').textContent = ''; $('fcStreak').textContent = '';
+          showBest();
+        }
+        function start(cards, again) {
+          replay = !!again;
+          queue = cards; at = 0; score = 0; streak = 0; missed = [];
+          $('fcDone').hidden = true; $('fcPlay').hidden = false;
+          save();
+          show();
+        }
+        function round(size) {
+          lastSize = size;
+          // A round is a lesson: cards play in deck order, easy to hard. A
+          // short round takes a sample and keeps that order.
+          var pool = size === 'adv' ? ADV : BASIC, all = pool.slice();
+          if (size > 0 && size < all.length) {
+            var keep = shuffle(all.map(function (_, i) { return i; })).slice(0, size).sort(function (a, b) { return a - b; });
+            all = keep.map(function (i) { return pool[i]; });
+          }
+          start(all);
+        }
+        $('fcRetry').addEventListener('click', function () { start(missed.slice(), true); });
+        $('fcTry').addEventListener('click', function () { round(lastSize); });
+        $('fcChange').addEventListener('click', showStart);
+        // Mid-round: Start Over deals a new round of the same length; Quit drops
+        // the round and returns to the start screen.
+        $('fcRestart').addEventListener('click', function () { round(lastSize); });
+        // End Round asks once: the first press arms it, the second ends the round.
+        var armed = 0;
+        $('fcStop').addEventListener('click', function () {
+          var b = $('fcStop');
+          if (armed) { clearTimeout(armed); armed = 0; b.textContent = 'End Round'; showStart(); return; }
+          b.textContent = 'Press Again to End';
+          armed = setTimeout(function () { armed = 0; b.textContent = 'End Round'; }, 3000);
+        });
+        $('fcHow').addEventListener('click', function (e) { if (e.target === $('fcHow')) $('fcHow').close(); });
+        $('fcHelp').addEventListener('click', function () { $('fcHow').showModal(); });
+        next.addEventListener('click', advance);
+        document.addEventListener('keydown', function (e) {
+          if ($('fcPlay').hidden || $('fcHow').open) return;
+          if (!answered && e.key >= '1' && e.key <= '4') {
+            var b = choices.children[Number(e.key) - 1];
+            if (b) { b.classList.add('is-pressed'); setTimeout(function () { b.classList.remove('is-pressed'); b.click(); }, 110); }
+          } else if (answered && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault(); next.classList.add('is-pressed'); setTimeout(function () { next.classList.remove('is-pressed'); advance(); }, 110);
+          }
+        });
+        showBest();
+        // A reload or a Back or Forward move returns to the round as it was.
+        // Arriving by a link starts fresh at Choose a Round.
+        var nav = (performance.getEntriesByType('navigation')[0] || {}).type;
+        var keep = nav === 'reload' || nav === 'back_forward';
+        if (keep && restore()) { $('fcDone').hidden = true; $('fcPlay').hidden = false; show(); }
+        else {
+          var last = null;
+          try { if (keep) last = JSON.parse(sessionStorage.getItem(ROUND) || 'null'); } catch (e) { /* storage unavailable */ }
+          if (last && last.done) showResult(last); else showStart();
+        }
+      })();
+    </script>
+  </body>
+</html>

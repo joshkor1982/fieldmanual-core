@@ -1,0 +1,150 @@
+/* {{TITLE}}: the theme. This file sets every color the site uses, for the
+   light theme and the dark one. The core's stylesheet refers to colors only
+   through these custom properties, so this file is the whole look.
+
+   The starter wrote it from three colors: ink {{INK}} for text and the dark
+   surfaces, accent {{ACCENT}} for rules, shadows and tags, and highlight
+   {{HIGHLIGHT}} for glows and the links on dark pages. Check the contrast of
+   any color you change: body text wants at least 7:1, large text 4.5:1. */
+
+:root {
+  /* Surfaces and text */
+  --bg-page:    #ffffff;
+  --bg-surface: #ffffff;
+  --bg-raised:  color-mix(in srgb, {{INK}} 5%, #ffffff);
+  --bg-hover:   color-mix(in srgb, {{INK}} 5%, #ffffff);
+  --fg-body:    {{BODY_LIGHT}};
+  --fg-strong:  {{INK}};
+  --fg-muted:   {{MUTED_LIGHT}};
+  --line-color: {{LINE_LIGHT}};
+  --line-soft:  color-mix(in srgb, {{INK}} 10%, #ffffff);
+
+  /* Accent and marks */
+  --accent:        {{INK}};            /* links and interactive text */
+  --accent-hover:  {{ACCENT_DEEP}};
+  --hard:          {{ACCENT}};         /* the hard offset shadow under cards and buttons */
+  --rule-gold:     {{ACCENT}};         /* decorative bars, ticks and stars */
+  --brand-gold:    {{ACCENT_DEEP}};    /* accent-toned text (kickers) */
+  --on-accent:     #ffffff;
+  --danger:        {{ACCENT_DEEP}};
+  --danger-bg:     color-mix(in srgb, {{ACCENT}} 7%, #ffffff);
+  --danger-edge:   color-mix(in srgb, {{ACCENT}} 35%, #ffffff);
+  --aside-tone:    {{MUTED_LIGHT}};
+  --tag-bg:        {{ACCENT_DEEP}};
+  --tag-ink:       #ffffff;
+
+  /* Glow, as r g b */
+  --c-glow:   {{HIGHLIGHT_RGB}};
+  --glow:     var(--c-glow);
+  --key-glow: {{ACCENT_RGB}};
+
+  /* Keys and cards */
+  --key-top:  linear-gradient(180deg, color-mix(in srgb, {{INK}} 2%, #ffffff), color-mix(in srgb, {{INK}} 5%, #ffffff));
+  --key-ink:  {{INK}};
+  --key-text: {{MUTED_LIGHT}};
+  --lit:      {{INK}};
+  --lit-glow: drop-shadow(0 0 2px rgb(var(--c-glow) / .55)) drop-shadow(0 0 7px rgb(var(--c-glow) / .45));
+  --lit-hot:  drop-shadow(0 0 2px rgb(var(--c-glow) / .9)) drop-shadow(0 0 11px rgb(var(--c-glow) / .85));
+  --cover-edge:   {{LINE_LIGHT}};
+  --cover-shadow: 0 10px 24px rgb({{INK_RGB}} / .14), 0 14px 34px -14px rgb({{INK_RGB}} / .20);
+  --card-shadow:  0 1px 2px rgb({{INK_RGB}} / .05), 0 6px 20px rgb({{INK_RGB}} / .05), 0 16px 36px -18px rgb({{ACCENT_RGB}} / .18);
+
+  /* Paper: one-pagers, flash cards and pressable cards keep these inks in both themes */
+  --paper-ink-body:   {{BODY_LIGHT}};
+  --paper-ink-strong: {{INK}};
+  --paper-ink-muted:  {{MUTED_LIGHT}};
+  --paper-ink-accent: {{ACCENT_DEEP}};
+  --paper-rule:       {{ACCENT}};
+  --paper-on-accent:  #f2f2ef;
+
+  /* The colored keys under a cover */
+  --action-top:   linear-gradient(180deg, color-mix(in srgb, {{ACCENT}} 90%, #000000), color-mix(in srgb, {{ACCENT}} 75%, #000000));
+  --action-skirt: linear-gradient(180deg, color-mix(in srgb, {{ACCENT}} 55%, #000000), color-mix(in srgb, {{ACCENT}} 42%, #000000));
+  --action-edge:  color-mix(in srgb, {{ACCENT}} 35%, #000000);
+  --action-glow:  {{ACCENT_RGB}};
+  --action-ink:   #fff8ee;
+
+  /* The turning book on the home page */
+  --book-cover:  {{PAPER_LIGHT}};
+  --book-worn:   {{LINE_LIGHT}};
+  --book-page:   #ffffff;
+  --book-line:   {{LINE_LIGHT}};
+  --book-shadow: {{INK}};
+  --book-shadow-alpha: 0.32;
+
+  /* Code blocks */
+  --doc-code-bg:   #f6f8fa;
+  --doc-code-edge: var(--cover-edge);
+
+  /* Starlight, so the manual pages share the palette */
+  --sl-color-accent-low:  color-mix(in srgb, {{INK}} 12%, #ffffff);
+  --sl-color-accent:      {{INK}};
+  --sl-color-accent-high: {{INK}};
+  --sl-color-white:       var(--fg-strong);
+  --sl-color-gray-1:      var(--fg-body);
+  --sl-color-gray-2:      color-mix(in srgb, {{INK}} 80%, #333333);
+  --sl-color-gray-3:      var(--fg-muted);
+  --sl-color-gray-4:      #7d8796;
+  --sl-color-gray-5:      color-mix(in srgb, {{INK}} 20%, #ffffff);
+  --sl-color-gray-6:      color-mix(in srgb, {{INK}} 8%, #ffffff);
+  --sl-color-gray-7:      color-mix(in srgb, {{INK}} 3%, #ffffff);
+  --sl-color-black:       #ffffff;
+  --sl-color-hairline:    var(--line-soft);
+  --sl-color-bg-nav:      #ffffff;
+}
+
+:root[data-theme='dark'] {
+  --bg-page:    {{PAGE_DARK}};
+  --bg-surface: {{SURFACE_DARK}};
+  --bg-raised:  {{RAISED_DARK}};
+  --bg-hover:   {{HOVER_DARK}};
+  --fg-body:    #e3e4e2;
+  --fg-strong:  #f2f2ef;
+  --fg-muted:   #c2c4c6;
+  --line-color: {{LINE_DARK}};
+  --line-soft:  color-mix(in srgb, {{LINE_DARK}} 72%, transparent);
+
+  --accent:       {{HIGHLIGHT}};
+  --accent-hover: color-mix(in srgb, {{HIGHLIGHT}} 60%, #ffffff);
+  --brand-gold:   {{ACCENT_SOFT}};
+  --danger:       {{ACCENT_SOFT}};
+  --danger-bg:    color-mix(in srgb, {{ACCENT}} 14%, {{SURFACE_DARK}});
+  --danger-edge:  color-mix(in srgb, {{ACCENT}} 45%, {{SURFACE_DARK}});
+  --aside-tone:   #c2c4c6;
+  --key-glow:     {{HIGHLIGHT_RGB}};
+
+  --key-top:  linear-gradient(180deg, color-mix(in srgb, {{INK}} 85%, #ffffff), {{INK}});
+  --key-ink:  #e3e4e2;
+  --key-text: #c2c4c6;
+  --lit:      {{HIGHLIGHT}};
+  --cover-edge:   var(--line-color);
+  --cover-shadow: 0 10px 26px rgb(0 0 0 / .5), 0 14px 40px -12px rgb(0 0 0 / .45);
+  --card-shadow:  0 1px 2px rgb(0 0 0 / .4), 0 16px 40px -16px rgb({{ACCENT_RGB}} / .18);
+
+  --action-edge: color-mix(in srgb, {{ACCENT}} 20%, #000000);
+
+  --book-cover:  {{RAISED_DARK}};
+  --book-worn:   {{LINE_DARK}};
+  --book-page:   #f2f2ef;
+  --book-line:   #b9bcc0;
+  --book-shadow: #000000;
+  --book-shadow-alpha: 0.6;
+
+  --doc-code-bg:   {{SURFACE_DARK}};
+  --doc-code-edge: var(--line-soft);
+
+  --sl-color-accent-low:  {{RAISED_DARK}};
+  --sl-color-accent:      {{HIGHLIGHT}};
+  --sl-color-accent-high: {{HIGHLIGHT}};
+  --sl-color-white:       var(--fg-strong);
+  --sl-color-gray-1:      var(--fg-body);
+  --sl-color-gray-2:      #d4d5d3;
+  --sl-color-gray-3:      var(--fg-muted);
+  --sl-color-gray-4:      #8e9196;
+  --sl-color-gray-5:      {{LINE_DARK}};
+  --sl-color-gray-6:      {{SURFACE_DARK}};
+  --sl-color-black:       {{PAGE_DARK}};
+  --sl-color-bg-nav:      {{PAGE_DARK}};
+  --sl-color-bg-sidebar:  {{PAGE_DARK}};
+  --sl-color-hairline:    var(--line-soft);
+}

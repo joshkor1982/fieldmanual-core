@@ -1,0 +1,8 @@
+/* The Builder Labs hub: rules it needs that the main stylesheet does not
+   hold. Only the builder pages import this file. Each page keeps the rest of
+   its own rules beside its markup. */
+
+/* Stars in the corner of a builder card. A card is paper, and in the dark
+   theme its accent is the paper ink, so the stars read on it in both themes. */
+.fm .tile-stars { position: absolute; top: 12px; right: 14px; width: 46px; height: 20px; fill: var(--accent); opacity: .85; pointer-events: none; transition: transform 300ms; transform-origin: 80% 50%; }
+.fm .tile:hover .tile-stars { transform: rotate(8deg) scale(1.12); }

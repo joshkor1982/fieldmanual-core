@@ -1,0 +1,89 @@
+---
+// Games: every kind of game on the site, then a flash card deck for each subject.
+import config from 'virtual:fieldmanual/config';
+import '../styles/fonts.css';
+import GamesLogo from '../components/GamesLogo.astro';
+import HeadStars from '../components/HeadStars.astro';
+import 'virtual:fieldmanual/theme.css';
+import '../styles/pro.css';
+import PageHead from '../components/PageHead.astro';
+import SiteNav from '../components/SiteNav.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import GameIcon from '../components/GameIcon.astro';
+import CategoryIcon from '../components/CategoryIcon.astro';
+import { GAMES, DECKS } from 'virtual:fieldmanual/data';
+
+const UNIT = { fault: 'manifests', triage: 'incidents', builder: 'commands', sort: 'tasks', order: 'flows' };
+// The decks sit in their own sections, in the order the data lists them.
+const SECTIONS = [...new Set(DECKS.map((d) => d.section))];
+const anchor = (section: string) => `flash-cards-${section.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+---
+<!doctype html>
+<html lang="en" class="fm" data-theme="light">
+  <head>
+    <PageHead title={`Games | ${config.title}`} description={config.descriptions.games} />
+  </head>
+  <body class="fm">
+    <SiteNav />
+    <main id="main">
+      <div class="page gm-page">
+        <GamesLogo word="GAMES" />
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> <span>/</span> Games</nav>
+        <section class="band" aria-labelledby="gmHeading">
+          <div class="band-head">
+            <h1 id="gmHeading">Games</h1>
+            <span class="rule" aria-hidden="true"></span>
+            <HeadStars />
+          </div>
+          <div class="tiles">
+            {GAMES.map((g) => (
+              <a class="tile" href={`/games/${g.key}/`}>
+                <GameIcon name={g.kind} />
+                <h3>{g.title}</h3>
+                <p>{g.blurb} {g.items.length} {UNIT[g.kind]}.</p>
+                <p class="gm-best" data-best={`${config.storagePrefix}-games-${g.key}`}></p>
+              </a>
+            ))}
+          </div>
+          {SECTIONS.map((section) => (
+            <div class="gm-decks" id={anchor(section)}>
+              <div class="band-head">
+                <h2>Flash Cards: {section}</h2>
+                <span class="rule" aria-hidden="true"></span>
+                <HeadStars small />
+              </div>
+              <div class="tiles">
+                {DECKS.filter((d) => d.section === section).map((d) => (
+                  <a class="tile" href={`/flashcards/${d.key}/`}>
+                    <CategoryIcon name="games" />
+                    <h3>{d.title}</h3>
+                    <p>{d.blurb} {d.cards.length} cards.</p>
+                    <p class="gm-best" data-best={`${config.storagePrefix}-flashcards-${d.key}`}></p>
+                  </a>
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
+      </div>
+    </main>
+    <SiteFooter />
+    <style is:global>
+      .gm-best { color: var(--brand-gold); font-weight: 600; min-height: 1.2em; }
+      /* Every card in a grid is the same height, however its name and text wrap. */
+      .fm .gm-page .tiles { grid-auto-rows: 1fr; }
+      .fm .gm-page .tile { align-content: center; }
+      .fm .gm-page .tile .gm-best:empty { display: none; }
+      .fm .gm-decks { margin-top: var(--space-7); scroll-margin-top: 5rem; }
+      .fm .gm-decks .band-head h2 { font-size: 19px; }
+    </style>
+    <script is:inline>
+      document.querySelectorAll('[data-best]').forEach(function (el) {
+        try {
+          var best = JSON.parse(localStorage.getItem(el.dataset.best) || 'null');
+          if (best) el.textContent = 'Best: ' + best.score + ' of ' + best.total;
+        } catch (e) { /* no stored score */ }
+      });
+    </script>
+  </body>
+</html>

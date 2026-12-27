@@ -1,0 +1,31 @@
+---
+// The shared footer. "Updated" is the date and short hash of the commit the
+// site was built from, read from git at build time, so it is always true.
+// Before the first commit it falls back to the build date. The edition is the
+// version in the site's package.json.
+import { execSync } from 'node:child_process';
+import config from 'virtual:fieldmanual/config';
+
+let updated = new Date().toISOString().slice(0, 10);
+let commit = '';
+try {
+  const [date, hash] = execSync('git log -1 --format=%cs%x20%h', { cwd: config.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().split(' ');
+  if (date) updated = date;
+  if (hash) commit = hash;
+} catch {
+  // not a git checkout, or no commit yet: fall back to the build date
+}
+const edition = `Edition ${config.version}`;
+---
+<footer class="site">
+  <div class="foot-inner">
+    <span>
+      {config.footer.text} · {config.features.changelog ? <a href="/changelog/">{edition}</a> : edition} · Updated {updated}{commit && <> · <code>{commit}</code></>}
+    </span>
+    {config.footer.links.length > 0 && (
+      <span class="foot-links">
+        {config.footer.links.map((l) => <a href={l.href}>{l.label}</a>)}
+      </span>
+    )}
+  </div>
+</footer>

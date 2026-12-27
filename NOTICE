@@ -1,0 +1,20 @@
+fieldmanual-core
+Copyright 2026 joshkor1982
+
+This product is licensed under the Apache License, Version 2.0 (LICENSE).
+
+Provenance
+- The engine (Astro and Starlight setup, styles, components, page layouts, the
+  practice game and flash card engines, the one-pager layout, the turning-book
+  hero and the cover renderer) was extracted from a private field manual site
+  whose scaffolding was copied from Platform Field Manual at commit 03503e9,
+  under the Apache License 2.0. The brand names, marks, colors and content of
+  those sites are not part of this package.
+
+Third-party files
+- The fonts in fonts/ are under the SIL Open Font License 1.1. Their license
+  texts are beside them: Chakra Petch (OFL-ChakraPetch.txt), Saira
+  (OFL-Saira.txt), IBM Plex Mono (OFL-IBMPlexMono.txt), Rajdhani
+  (OFL-Rajdhani.txt) and Share Tech Mono (OFL-ShareTechMono.txt).
+- The npm packages a site installs beside this one (Astro, Starlight, three,
+  github-slugger and sharp) keep their own licenses.

@@ -1,0 +1,51 @@
+---
+// One shelf of one-pagers: the sheets for the manuals on that shelf.
+import config from 'virtual:fieldmanual/config';
+import '../styles/fonts.css';
+import GamesLogo from '../components/GamesLogo.astro';
+import HeadStars from '../components/HeadStars.astro';
+import 'virtual:fieldmanual/theme.css';
+import '../styles/pro.css';
+import PageHead from '../components/PageHead.astro';
+import SiteNav from '../components/SiteNav.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import CategoryIcon from '../components/CategoryIcon.astro';
+import OnePagerShelf from '../components/OnePagerShelf.astro';
+import { SHEETS } from '../lib/onepagers.mjs';
+import { CATEGORIES } from '../lib/categories.mjs';
+
+export function getStaticPaths() {
+  const have = new Set(SHEETS.map((s) => s.key));
+  return CATEGORIES.filter((c) => c.slugs.some((slug) => have.has(slug))).map((c) => ({ params: { cat: c.key }, props: { category: c } }));
+}
+const { category } = Astro.props;
+const byKey = new Map(SHEETS.map((s) => [s.key, s]));
+const sheets = category.slugs.map((slug) => byKey.get(slug)).filter(Boolean);
+// Books keep their reading order; every other shelf is A to Z.
+if (!category.featured) sheets.sort((a, b) => a.title.toLowerCase().localeCompare(b.title.toLowerCase()));
+---
+<!doctype html>
+<html lang="en" class="fm" data-theme="light">
+  <head>
+    <PageHead title={`${category.title} One-Pagers | ${config.title}`} description={`One-page briefs for ${category.title}: ${sheets.length} subjects, each on a single page.`} />
+  </head>
+  <body class="fm">
+    <SiteNav />
+    <main id="main">
+      <div class="page">
+        <GamesLogo word="ONE-PAGERS" />
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> <span>/</span> <a href="/onepagers/">One-Pagers</a> <span>/</span> {category.title}</nav>
+        <section class="band" aria-labelledby="opCatHeading">
+          <div class="band-head">
+            <CategoryIcon name={category.icon} />
+            <h1 id="opCatHeading">{category.title}</h1>
+            <span class="rule" aria-hidden="true"></span>
+            <HeadStars />
+          </div>
+          <OnePagerShelf sheets={sheets} />
+        </section>
+      </div>
+    </main>
+    <SiteFooter />
+  </body>
+</html>

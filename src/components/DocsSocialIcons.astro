@@ -1,0 +1,46 @@
+---
+// Replaces Starlight's social icons on the manual pages with the same links
+// the rest of the site's header carries.
+import config from 'virtual:fieldmanual/config';
+// When the header is wider than the window, links fold away one at a time,
+// least used first (the lowest number), as the house design does. Every link
+// stays in the menu.
+const FOLD = { '/': 7, '/library/': 4, '/onepagers/': 9, '/games/': 8, '/builders/': 7.5, '/changelog/': 6 };
+const links = [
+  ...config.navLinks.map((l) => ({ ...l, fold: FOLD[l.href] ?? 3 })),
+  ...(config.nav.side ? [{ ...config.nav.side, fold: 2 }] : []),
+];
+---
+<nav class="docs-nav" aria-label="Site">
+  {links.map((l) => <a href={l.href} data-fold={l.fold}>{l.label}</a>)}
+  {config.nav.repo && (
+    <a class="nav-github" data-fold="5" href={config.nav.repo} rel="noopener">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a9.5 9.5 0 0 0-3 18.5c.5.1.7-.2.7-.5v-1.8c-2.6.6-3.2-1.1-3.2-1.1-.4-1.1-1-1.4-1-1.4-.9-.6 0-.6 0-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.1-.2-4.3-1-4.3-4.7 0-1 .4-1.9 1-2.6-.1-.2-.4-1.2.1-2.6 0 0 .8-.3 2.6 1a9 9 0 0 1 4.8 0c1.8-1.3 2.6-1 2.6-1 .5 1.4.2 2.4.1 2.6.6.7 1 1.6 1 2.6 0 3.7-2.3 4.5-4.4 4.7.3.3.6.9.6 1.8v2.7c0 .3.2.6.7.5A9.5 9.5 0 0 0 12 2.5Z"/></svg>
+      GitHub
+    </a>
+  )}
+</nav>
+<script is:inline>
+  (function () {
+    if (window.__fieldmanualDocsFold) return;
+    window.__fieldmanualDocsFold = true;
+    var header = document.querySelector('.header');
+    var nav = header && header.querySelector('.docs-nav');
+    if (!nav || !window.ResizeObserver) return;
+    var links = Array.prototype.slice.call(nav.querySelectorAll('a[data-fold]'))
+      .sort(function (a, b) { return a.dataset.fold - b.dataset.fold; });
+    var width = -1;
+    function fit() {
+      links.forEach(function (a) { a.classList.remove('is-folded'); });
+      for (var i = 0; i < links.length && header.scrollWidth > header.clientWidth + 1; i++) {
+        links[i].classList.add('is-folded');
+      }
+    }
+    new ResizeObserver(function (entries) {
+      var w = Math.round(entries[0].contentRect.width);
+      if (w !== width) { width = w; fit(); }
+    }).observe(header);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  })();
+</script>
+{config.logo.wordless && <Fragment set:html={'<style>:root .header .title-wrapper, :root .header .site-title { flex: none; overflow: visible; } :root .header .site-title img { flex: none; height: 26px; width: auto; max-width: none; }</style>'} />}

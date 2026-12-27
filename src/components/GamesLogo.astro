@@ -1,0 +1,87 @@
+---
+// The mark that opens a page: the site's logo, its name, stars around them,
+// and a straight red tag below that names the page. `small` is for a page that
+// already carries its own heading (a game, a deck, a one-pager). A site with a
+// home page logo (`home.logo`) shows that logo here instead of its mark and
+// name, with its cursor blinking a few times, as the house design does.
+import config from 'virtual:fieldmanual/config';
+const { word = 'GAMES', small = false } = Astro.props;
+const big = config.home.logo;
+const c = big?.cursor;
+const cursor = c ? [
+  `--cur-x: ${((c[0] / (100 - c[2])) * 100).toFixed(2)}%`,
+  `--cur-y: ${((c[1] / (100 - c[3])) * 100).toFixed(2)}%`,
+  `--cur-w: ${c[2]}%`,
+  `--cur-h: ${c[3]}%`,
+  `--cur-clip: inset(${c[1]}% ${(100 - c[0] - c[2]).toFixed(2)}% ${(100 - c[1] - c[3]).toFixed(2)}% ${c[0]}%)`,
+].join('; ') : '';
+// A four-point star centered on (x, y) with radius r.
+const star = (x, y, r) => `M${x},${y - r} Q${x},${y} ${x + r},${y} Q${x},${y} ${x},${y + r} Q${x},${y} ${x - r},${y} Q${x},${y} ${x},${y - r} Z`;
+---
+<div class:list={['gm-logo', { small }]} role="img" aria-label={`${config.title} ${word}`}>
+  <svg class="gl-stars" viewBox="0 0 400 150" aria-hidden="true">
+    <path d={star(22, 44, 15)} /><path d={star(44, 8, 7)} /><path d={star(8, 108, 6)} />
+    <path d={star(380, 30, 13)} /><path d={star(344, 8, 6)} /><path d={star(392, 96, 6)} />
+  </svg>
+  {big ? (
+    <span class:list={['gl-mark', 'gl-big', { 'has-cursor': c }]} style={`aspect-ratio: ${big.width} / ${big.height}; ${cursor}`}>
+      <img class="gl-l gl-body" src={big.light} alt="" width={big.width} height={big.height} />
+      {c && <img class="gl-l gl-cur" src={big.light} alt="" width={big.width} height={big.height} />}
+      <img class="gl-d gl-body" src={big.dark} alt="" width={big.width} height={big.height} />
+      {c && <img class="gl-d gl-cur" src={big.dark} alt="" width={big.width} height={big.height} />}
+    </span>
+  ) : (
+    <>
+    <span class="gl-mark">
+      <img class="gl-l" src={config.logo.light} alt="" width="23" height="38" />
+      <img class="gl-d" src={config.logo.dark} alt="" width="24" height="38" />
+    </span>
+    <span class="gl-name">{config.wordmark.lead}{config.wordmark.accent && <> <b>{config.wordmark.accent}</b></>}</span>
+    </>
+  )}
+  <span class="gl-call">{word}</span>
+</div>
+<style is:global>
+  .gm-logo { position: relative; width: min(330px, 74vw); margin: 2.2rem auto 1.6rem; padding: 0; text-align: center; }
+  .gm-logo.small { width: min(190px, 56vw); margin: 1.4rem auto 1.1rem; }
+  .gm-logo .gl-stars { position: absolute; left: -17%; top: 0; width: 134%; height: 100%; overflow: visible; fill: var(--star, var(--rule-gold)); }
+  .gm-logo .gl-mark { display: block; }
+  .gm-logo .gl-mark img { display: block; height: 5.2rem; width: auto; margin: 0 auto; filter: drop-shadow(0 0 12px rgb(var(--c-glow) / .22)); }
+  .gm-logo.small .gl-mark img { height: 3rem; }
+  .gm-logo .gl-mark img.gl-d, :root[data-theme='dark'] .gm-logo .gl-mark img.gl-l { display: none; }
+  :root[data-theme='dark'] .gm-logo .gl-mark img.gl-d { display: block; }
+  .gm-logo .gl-name { display: block; margin-top: .5rem; font: 700 1.7rem/1.05 var(--font-display, 'Chakra Petch', sans-serif); letter-spacing: .005em; color: var(--fg-strong); white-space: nowrap; }
+  .gm-logo .gl-name b { font-weight: 700; color: var(--brand-gold); }
+  .gm-logo.small .gl-name { font-size: 1rem; margin-top: .35rem; }
+  /* One width for every page's word, so the tag does not change size from page to page.
+     11.3em is the width of the name above it; the longest word, FLASH CARDS, needs 9.6em. */
+  .gm-logo .gl-call { position: relative; display: inline-block; box-sizing: border-box; min-width: 11.3em; text-align: center; margin-top: .7rem; padding: .28em .8em .22em; background: var(--tag-bg); color: var(--tag-ink); border-radius: 3px; font: 700 1.5rem/1 'Chakra Petch', sans-serif; letter-spacing: .12em; white-space: nowrap; box-shadow: 3px 4px 0 rgb(0 0 0 / .32); }
+  .gm-logo.small .gl-call { font-size: .9rem; margin-top: .45rem; box-shadow: 2px 3px 0 rgb(0 0 0 / .32); }
+  /* A phone gives the logo less of the first screen, and a page that carries
+     its own heading drops the small one. */
+  @media (max-width: 560px) {
+    .gm-logo { width: min(210px, 60vw); margin: 1.2rem auto 1rem; }
+    .gm-logo .gl-mark img { height: 3.6rem; }
+    .gm-logo .gl-name { font-size: 1.15rem; }
+    .gm-logo .gl-call { font-size: 1.05rem; }
+    .gm-logo.small { display: none; }
+  }
+  @media print { .gm-logo { display: none; } }
+  /* The home page logo, with its cursor cut out of one copy and blinking in a second. */
+  .gm-logo .gl-mark.gl-big { position: relative; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--rule-gold) 18%, transparent)); }
+  :root[data-theme='dark'] .gm-logo .gl-mark.gl-big { filter: drop-shadow(0 0 18px color-mix(in srgb, var(--accent) 30%, transparent)); }
+  .gm-logo .gl-mark.gl-big img { position: absolute; inset: 0; width: 100%; height: 100%; filter: none; }
+  .gm-logo .gl-big img.gl-d { display: none; }
+  :root[data-theme='dark'] .gm-logo .gl-big img.gl-l { display: none; }
+  :root[data-theme='dark'] .gm-logo .gl-big img.gl-d { display: block; }
+  .gm-logo .gl-big.has-cursor .gl-body {
+    -webkit-mask: linear-gradient(#000 0 0) var(--cur-x) var(--cur-y) / var(--cur-w) var(--cur-h) no-repeat, linear-gradient(#000 0 0);
+            mask: linear-gradient(#000 0 0) var(--cur-x) var(--cur-y) / var(--cur-w) var(--cur-h) no-repeat, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+  }
+  .gm-logo .gl-big .gl-cur { clip-path: var(--cur-clip); animation: gl-blink 1.15s steps(1) 8; }
+  @keyframes gl-blink { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
+  /* The tag sits as far under the logo's name as the name sits under its letters. */
+  .gm-logo .gl-big + .gl-call { min-width: 12.6em; margin-top: 6.98%; }
+  @media (prefers-reduced-motion: reduce) { .gm-logo .gl-cur { animation: none; } }
+</style>

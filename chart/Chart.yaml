@@ -1,0 +1,6 @@
+apiVersion: v2
+name: field-manual-site
+description: One field manual site, served by nginx as a user that is not root
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

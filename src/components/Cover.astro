@@ -1,0 +1,33 @@
+---
+// A theme-aware cover thumbnail. It emits both the light and the dark cover
+// for a slug; pro.css shows the one that matches the current data-theme, so the
+// thumbnails follow the theme control with no script and no flash. Wrapped in a
+// span so overlap and sizing rules target a stable element, not whichever img
+// happens to be visible. `npx fieldmanual covers` renders the files into the
+// site's public/covers/.
+//
+// Each URL carries a short content fingerprint (?v=<hash>), computed at build
+// time, so a regenerated cover gets a new URL and browsers never keep showing a
+// cached older design under the same filename.
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const { slug, loading = 'lazy' } = Astro.props;
+
+function versioned(path) {
+  try {
+    const bytes = readFileSync(join(process.cwd(), 'public', path));
+    return `${path}?v=${createHash('sha256').update(bytes).digest('hex').slice(0, 10)}`;
+  } catch {
+    return path;
+  }
+}
+
+const light = versioned(`/covers/light/${slug}.png`);
+const dark = versioned(`/covers/dark/${slug}.png`);
+---
+<span class="cover">
+  <img class="cover-l" src={light} alt="" width="570" height="900" loading={loading} decoding="async" />
+  <img class="cover-d" src={dark} alt="" width="570" height="900" loading={loading} decoding="async" />
+</span>

@@ -1,0 +1,14 @@
+---
+// The shared <head> for the site's custom pages.
+import config from 'virtual:fieldmanual/config';
+import ThemeBoot from './ThemeBoot.astro';
+const { title, description } = Astro.props;
+---
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<ThemeBoot />
+<title>{title}</title>
+<meta name="description" content={description} />
+<meta name="theme-color" content={config.themeColor.light} media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content={config.themeColor.dark} media="(prefers-color-scheme: dark)" />
+<link rel="icon" href={config.favicon} type="image/svg+xml" />

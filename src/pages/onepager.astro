@@ -1,0 +1,46 @@
+---
+// One one-pager: a whole manual briefed on a single page. OnePagerSheet draws
+// it; the budgets in `npx fieldmanual check-onepagers` keep it to one printed page.
+import config from 'virtual:fieldmanual/config';
+import '../styles/fonts.css';
+import GamesLogo from '../components/GamesLogo.astro';
+import 'virtual:fieldmanual/theme.css';
+import '../styles/pro.css';
+import PageHead from '../components/PageHead.astro';
+import SiteNav from '../components/SiteNav.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import OnePagerSheet from '../components/OnePagerSheet.astro';
+import { SHEETS } from '../lib/onepagers.mjs';
+import { DECKS } from 'virtual:fieldmanual/data';
+
+export function getStaticPaths() {
+  return SHEETS.map((sheet) => ({ params: { sheet: sheet.key }, props: { sheet } }));
+}
+const { sheet } = Astro.props;
+const hasDeck = DECKS.some((d) => d.key === sheet.key);
+// The back key lands on the sheet's letter on the A to Z shelf.
+const first = sheet.title[0].toUpperCase();
+const back = `/onepagers/all/#letter-${/[A-Z]/.test(first) ? first : '#'}`;
+---
+<!doctype html>
+<html lang="en" class="fm" data-theme="light">
+  <head>
+    <PageHead title={`${sheet.title} One-Pager | ${config.title}`} description={sheet.one_line.replace(/`/g, '')} />
+  </head>
+  <body class="fm">
+    <SiteNav />
+    <main id="main">
+      <div class="page op-page">
+        <GamesLogo word="ONE-PAGERS" small />
+        <div class="op-tools">
+          <a class="btn btn-small" href={back}>All One-Pagers</a>
+          <a class="btn btn-small" href={`/docs/${sheet.key}/`}>Read the Full Manual</a>
+          {config.features.flashcards && hasDeck && <a class="btn btn-small" href={`/flashcards/${sheet.key}/`}>Play the Flash Cards</a>}
+          <button type="button" class="btn btn-small" onclick="window.print()">Print</button>
+        </div>
+        <OnePagerSheet sheet={sheet} />
+      </div>
+    </main>
+    <SiteFooter />
+  </body>
+</html>

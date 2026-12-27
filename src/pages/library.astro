@@ -1,0 +1,64 @@
+---
+// The library: every shelf as a tile.
+import config from 'virtual:fieldmanual/config';
+import '../styles/fonts.css';
+import GamesLogo from '../components/GamesLogo.astro';
+import HeadStars from '../components/HeadStars.astro';
+import 'virtual:fieldmanual/theme.css';
+import '../styles/pro.css';
+import PageHead from '../components/PageHead.astro';
+import SiteNav from '../components/SiteNav.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import CategoryIcon from '../components/CategoryIcon.astro';
+import { loadCatalog } from '../lib/catalog';
+import { CATEGORIES } from '../lib/categories.mjs';
+
+const { modules } = await loadCatalog();
+const start = CATEGORIES.find((c) => c.featured);
+const tiles = CATEGORIES.filter((c) => !c.featured);
+---
+<!doctype html>
+<html lang="en" class="fm" data-theme="light">
+  <head>
+    <PageHead title={`Library | ${config.title}`} description={config.descriptions.library} />
+  </head>
+  <body class="fm">
+    <SiteNav />
+    <main id="main">
+      <div class="page">
+        <GamesLogo word="LIBRARY" />
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> <span>/</span> Library</nav>
+        <section class="band" id="categories" aria-labelledby="catHeading">
+          <div class="band-head">
+            <h1 id="catHeading">Choose a Shelf</h1>
+            <span class="rule" aria-hidden="true"></span>
+            <HeadStars />
+          </div>
+          <div class="head-actions" style="justify-content: center">
+            <a class="btn btn-small" href="/manuals/">View All {modules.length} Manuals</a>
+          </div>
+          {start && (
+            <div class="start-row">
+              <a class="tile tile-start" href={`/category/${start.key}/`}>
+                <CategoryIcon name={start.icon} />
+                <h3>{start.title}</h3>
+                <p>{start.blurb}</p>
+              </a>
+            </div>
+          )}
+          {/* Four or more shelves sit four to a row, as the house library does; fewer sit two to a row. */}
+          <div class:list={['tiles', { 'tiles-two': tiles.length < 4 }]}>
+            {tiles.map((t) => (
+              <a class="tile" href={`/category/${t.key}/`}>
+                <CategoryIcon name={t.icon} />
+                <h3>{t.title}</h3>
+                <p>{t.blurb}</p>
+              </a>
+            ))}
+          </div>
+        </section>
+      </div>
+    </main>
+    <SiteFooter />
+  </body>
+</html>

@@ -1,0 +1,43 @@
+---
+// The changelog: every edition of the library, newest first, from CHANGELOG.md.
+import config from 'virtual:fieldmanual/config';
+import '../styles/fonts.css';
+import GamesLogo from '../components/GamesLogo.astro';
+import HeadStars from '../components/HeadStars.astro';
+import 'virtual:fieldmanual/theme.css';
+import '../styles/pro.css';
+import SiteNav from '../components/SiteNav.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import PageHead from '../components/PageHead.astro';
+import { Content } from 'virtual:fieldmanual/changelog';
+---
+<!doctype html>
+<html lang="en" class="fm" data-theme="light">
+  <head>
+    <PageHead title={`Changelog | ${config.title}`} description={config.descriptions.changelog} />
+    <link rel="alternate" type="application/rss+xml" title={`${config.title} changelog`} href="/changelog.xml" />
+  </head>
+  <body class="fm">
+    <SiteNav />
+    <main id="main">
+      <div class="page changelog">
+        <GamesLogo word="CHANGELOG" />
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> <span>/</span> Changelog</nav>
+        <section class="band cl-body" aria-labelledby="clHeading">
+          <div class="band-head">
+            <h1 id="clHeading">Changelog</h1>
+            <span class="rule" aria-hidden="true"></span>
+            <HeadStars />
+          </div>
+          <Content />
+          <p class="changelog-feed">Follow new editions with the <a href="/changelog.xml">RSS feed</a>.</p>
+        </section>
+      </div>
+    </main>
+    <SiteFooter />
+    <style>
+      /* The title line above carries the page's name, so the file's own title is not repeated. */
+      .cl-body > :global(h1:not(#clHeading)) { display: none; }
+    </style>
+  </body>
+</html>

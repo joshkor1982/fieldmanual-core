@@ -1,0 +1,21 @@
+{
+  "title": "Getting Started",
+  "one_line": "A field manual site is a thin overlay of config, theme and content on a shared core that holds every page and tool.",
+  "panels": [
+    { "title": "The Two Parts", "diagram": { "kind": "flow", "nodes": ["Core", "Overlay", "Site"] }, "bullets": ["The core holds pages, styles, fonts and tools.", "The overlay holds config, theme, manuals and data.", "The build joins them into one static site."] },
+    { "title": "The Config File", "diagram": { "kind": "set", "nodes": ["Title", "Shelves", "Features", "Logos"] }, "bullets": ["One file names every fact that differs.", "A wrong key stops the build with its name."] },
+    { "title": "The Theme", "diagram": { "kind": "flow", "nodes": ["Theme file", "Custom properties", "Every page"] }, "bullets": ["One file sets every color in both themes.", "The core stylesheet reads colors only from it."] },
+    { "title": "Shelves", "diagram": { "kind": "stack", "nodes": ["Shelf", "Manual", "Chapter"] }, "bullets": ["A manual names its shelf in front matter.", "A book is a folder of chapter pages."] },
+    { "title": "Tools", "diagram": { "kind": "set", "nodes": ["Links", "One-pagers", "Covers", "Import"] }, "bullets": ["Every tool runs on the site in this folder.", "Each one reads the site config first."] },
+    { "title": "New Releases", "diagram": { "kind": "flow", "nodes": ["Move pin", "Install", "Build"] }, "bullets": ["Each site pins one release of the core.", "Moving the pin takes every fix at once."] }
+  ],
+  "nuggets": [
+    "The core never names a site.",
+    "A feature that is off adds no pages.",
+    "Fonts ship inside the core package.",
+    "Covers come from each manual title.",
+    "A site page can replace a core page.",
+    "Every tool reads the site config."
+  ],
+  "remember": "Change the overlay for the site, and the core for every site."
+}

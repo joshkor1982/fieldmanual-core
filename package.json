@@ -1,0 +1,52 @@
+{
+  "name": "fieldmanual-core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The engine of a field manual website: pages, components, styles, fonts and tools. Each site is a thin overlay that pins a release of this package.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "keywords": [
+    "astro-integration",
+    "astro-component",
+    "starlight"
+  ],
+  "exports": {
+    ".": "./index.mjs",
+    "./content": "./src/content.mjs",
+    "./pages/*": "./src/pages/*",
+    "./components/*": "./src/components/*",
+    "./styles/*": "./src/styles/*",
+    "./lib/*": "./src/lib/*",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "fieldmanual": "./bin/fieldmanual.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "src",
+    "fonts",
+    "bin",
+    "tools",
+    "template",
+    "container",
+    "chart",
+    "types",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test 'test/*.test.mjs'",
+    "fixture": "rm -rf fixture && node bin/fieldmanual.mjs new fixture --yes --name \"Fixture Field Manual\" --short-name fixture && cd fixture && npm install --no-audit --no-fund && node ../bin/fieldmanual.mjs check-links && node ../bin/fieldmanual.mjs check-onepagers && npm run build"
+  },
+  "peerDependencies": {
+    "@astrojs/starlight": ">=0.41.3 <0.42.0",
+    "astro": "^7.0.9",
+    "github-slugger": "^2.0.0",
+    "three": ">=0.170.0 <0.171.0"
+  }
+}

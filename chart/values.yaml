@@ -1,0 +1,44 @@
+# One chart runs any field manual site. Set the name, the image and, when a
+# gateway should route to it, the host.
+
+# The name of the Deployment and the Service.
+name: site
+
+image:
+  repository: example.invalid/site/site
+  tag: 0.1.0
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 32Mi
+  limits:
+    cpu: 500m
+    memory: 128Mi
+
+# How the site is reached from outside the cluster. Pick at most one.
+expose:
+  # A Gateway API route. `parentRef` names the Gateway that carries it.
+  httpRoute:
+    enabled: false
+    hostname: site.example.test
+    parentRef:
+      name: gateway
+      namespace: gateway-system
+  # A UDS Package, for a cluster that runs UDS Core. The operator there builds
+  # the network policies and the route. `host` is the first label of the name.
+  udsPackage:
+    enabled: false
+    gateway: tenant
+    host: site
+    description: A field manual site
+    # The cluster's domain, used for the address a login returns to.
+    domain: uds.dev
+    # Put a login in front of the site. Readers sign in through the cluster's
+    # Keycloak. List group paths to admit only members of those groups.
+    login:
+      enabled: false
+      groups: []

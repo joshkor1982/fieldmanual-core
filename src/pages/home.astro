@@ -1,0 +1,46 @@
+---
+// The front door: the turning book or the site's logo, the name, and the ways in.
+import config from 'virtual:fieldmanual/config';
+import '../styles/fonts.css';
+import 'virtual:fieldmanual/theme.css';
+import '../styles/pro.css';
+import PageHead from '../components/PageHead.astro';
+import SiteNav from '../components/SiteNav.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import GlassBook from '../components/GlassBook.astro';
+import HeroLogo from '../components/HeroLogo.astro';
+import { CATEGORIES } from '../lib/categories.mjs';
+
+const { title, description } = config;
+const shelf = (key: string) => CATEGORIES.find((c) => c.key === key);
+const ways = config.home.ways.filter((w) => shelf(w.shelf));
+---
+<!doctype html>
+<html lang="en" class="fm" data-theme="light">
+  <head>
+    <PageHead title={title} description={description} />
+  </head>
+  <body class="fm">
+    <SiteNav />
+
+    <main id="main">
+      <section class="hero hero-home">
+        {config.home.logo ? <HeroLogo /> : (
+          <>
+            <GlassBook />
+            <p class="wordmark">{config.wordmark.lead}{config.wordmark.accent && <> <span class="accent">{config.wordmark.accent}</span></>}</p>
+          </>
+        )}
+        <h1>{config.home.headline}</h1>
+        {config.home.what && <p class="hero-what">{config.home.what}</p>}
+        <div class="cta">
+          {ways.map((w) => <a class="btn" href={`/category/${w.shelf}/`}>{w.label}</a>)}
+          <a class="btn" href="/library/">{config.home.libraryLabel}</a>
+          {config.home.links.map((l) => <a class="btn" href={l.href}>{l.label}</a>)}
+        </div>
+      </section>
+    </main>
+
+    <SiteFooter />
+  </body>
+</html>
