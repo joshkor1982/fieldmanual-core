@@ -20,7 +20,11 @@
     "./components/*": "./src/components/*",
     "./styles/*": "./src/styles/*",
     "./lib/*": "./src/lib/*",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./starter": "./src/starter.mjs",
+    "./config": "./src/config.mjs",
+    "./deploy": "./src/deploy.mjs",
+    "./virtual": "./src/virtual.mjs"
   },
   "bin": {
     "fieldmanual": "./bin/fieldmanual.mjs"

@@ -16,3 +16,6 @@ node_modules/
 
 __pycache__/
 *.pyc
+
+# Zarf packages carry the image; build them, do not commit them
+deploy/uds/*.tar.zst

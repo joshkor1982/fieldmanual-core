@@ -1,0 +1,14 @@
+{
+  "key": "basics",
+  "section": "This Library",
+  "title": "Library Basics",
+  "blurb": "The files and folders a site is made of.",
+  "prompt": "What does this hold?",
+  "cards": [
+    { "name": "fieldmanual.config.mjs", "group": "file", "answer": "Holds every fact that differs between sites, from the title to the shelves", "logo": "", "note": "The core reads it at build time and stops the build with a message that names any wrong key." },
+    { "name": "src/theme.css", "group": "file", "answer": "Sets every color the site uses, for the light and the dark theme", "logo": "", "note": "The core stylesheet refers to colors only through the custom properties this file sets." },
+    { "name": "src/data/onepagers/", "group": "folder", "answer": "Holds one JSON brief per manual, each fitted to one printed page", "logo": "", "note": "The file name matches the manual slug, and the checker holds the word budgets." },
+    { "name": "src/data/decks/", "group": "folder", "answer": "Holds one JSON flash card deck per file, the form the studio edits", "logo": "", "note": "The core joins these decks with any written in src/data/flashcards.mjs." },
+    { "name": "public/covers/", "group": "folder", "answer": "Holds the light and dark cover image of every manual", "logo": "", "note": "The covers command draws them from each manual title and description." }
+  ]
+}
