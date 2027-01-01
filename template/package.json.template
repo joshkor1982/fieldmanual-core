@@ -20,5 +20,10 @@
     "github-slugger": "^2.0.0",
     "sharp": "^0.35.3",
     "three": "^0.170.0"
+  },
+  "overrides": {
+    "css-select@6": {
+      "domutils": "4.1.0"
+    }
   }
 }
