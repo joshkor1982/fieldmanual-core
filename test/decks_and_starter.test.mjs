@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +18,13 @@ test('createSite writes a site with its sample deck as JSON', () => {
   assert.ok(existsSync(join(folder, 'src', 'data', 'decks', 'basics.json')));
   assert.throws(() => createSite({ folder, name: 'Again' }, CORE), /already exists/);
   assert.throws(() => createSite({ folder: `${folder}2`, ink: 'blue' }, CORE), /#rrggbb/);
+});
+
+test('new sites override the vulnerable css-what range used by svgo and css-select', () => {
+  const folder = join(mkdtempSync(join(tmpdir(), 'starter-')), 'site');
+  createSite({ folder }, CORE);
+  const pkg = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'));
+  assert.equal(pkg.overrides?.['css-what@7'], '8.1.0');
 });
 
 test('the core joins JSON decks with code decks', () => {
