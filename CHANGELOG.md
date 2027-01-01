@@ -6,6 +6,9 @@ its config or its content is a new major version.
 
 ## Unreleased
 
+- New sites override `domutils` to `^4.1.0` under `css-select` 6
+  (CVE-2026-145165, GHSA-42h4-gpjh-8xhf). Existing sites need to add the
+  same override to their own `package.json` and run `npm install`.
 - Flash card decks can live as JSON, one file per deck in `src/data/decks/`;
   the core joins them with the decks in `src/data/flashcards.mjs`. New sites
   write their sample deck that way.

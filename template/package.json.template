@@ -21,9 +21,10 @@
     "sharp": "^0.35.3",
     "three": "^0.170.0"
   },
+  "//": "Avoid CVE-2026-145165 until css-select 6 accepts domutils 4.1.0 or later.",
   "overrides": {
     "css-select@6": {
-      "domutils": "4.1.0"
+      "domutils": "^4.1.0"
     }
   }
 }
