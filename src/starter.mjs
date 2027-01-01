@@ -19,6 +19,9 @@ const DEFAULTS = {
   port: '4321',
 };
 
+// The values the studio's form starts from.
+export const STARTER_DEFAULTS = Object.freeze({ ...DEFAULTS });
+
 function parseArgs(args) {
   const out = { _: [] };
   for (let i = 0; i < args.length; i++) {
@@ -156,7 +159,32 @@ function copyTemplate(from, to, v) {
   return count;
 }
 
+const NEW_USAGE = `Usage: fieldmanual new [folder] [--name "My Field Manual"] [--short-name myfm]
+    [--description "..."] [--ink #1b2a41] [--accent #c0392b] [--highlight #4fc3f7]
+    [--shelves "guides:Guides,labs:Labs"] [--port 4321] [--core <npm dependency spec>] [--yes]
+
+Writes a new field manual site into [folder] (default my_field_manual). It asks
+for anything you leave out unless you pass --yes.
+`;
+
+// The work of `fieldmanual new` without the prompts or the printing, for tools
+// that build on the core and for tests. `opts` takes the same names as the flags. It throws an
+// Error whose message says what to change.
+export function createSite(opts, core) {
+  const folder = resolve(opts.folder ?? 'my_field_manual');
+  if (existsSync(folder) && readdirSync(folder).length > 0) {
+    throw new Error(`${folder} already exists and is not empty. Pick a new folder.`);
+  }
+  const v = values(opts, folder, core);
+  const count = copyTemplate(join(core, 'template'), folder, v);
+  return { folder, count, title: v.TITLE, shortName: v.SHORT_NAME, port: Number(v.PORT) };
+}
+
 export async function newSite(args, core) {
+  if (args.includes('--help') || args.includes('-h')) {
+    process.stdout.write(NEW_USAGE);
+    return 0;
+  }
   const opts = parseArgs(args);
   const folder = resolve(opts._[0] ?? 'my_field_manual');
   if (existsSync(folder) && readdirSync(folder).length > 0) {
@@ -164,16 +192,15 @@ export async function newSite(args, core) {
     return 2;
   }
   await ask(opts);
-  let v;
+  let made;
   try {
-    v = values(opts, folder, core);
+    made = createSite({ ...opts, folder }, core);
   } catch (error) {
     console.error(error.message);
     return 2;
   }
-  const count = copyTemplate(join(core, 'template'), folder, v);
-  const rel = relative(process.cwd(), folder) || '.';
-  console.log(`Wrote ${count} files for "${v.TITLE}" in ${rel}.`);
+  const rel = relative(process.cwd(), made.folder) || '.';
+  console.log(`Wrote ${made.count} files for "${made.title}" in ${rel}.`);
   console.log('\nTo install its packages, run this in the new folder:');
   console.log('  npm install');
   console.log('To draw the covers of its manuals (needs Chrome or chrome-headless-shell):');

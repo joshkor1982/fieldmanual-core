@@ -5,14 +5,17 @@
 //
 //   virtual:fieldmanual/config     the resolved config, plus `root` and `version`
 //   virtual:fieldmanual/data       GAMES, DECKS and NOTES from the site's src/data,
-//                                  and BUILDERS, a loader for each builder pack
+//                                  and BUILDERS, a loader for each builder pack.
+//                                  DECKS joins flashcards.mjs with one JSON file
+//                                  per deck in src/data/decks/, the form the
+//                                  studio edits.
 //   virtual:fieldmanual/changelog  the site's CHANGELOG.md as a component
 //   virtual:fieldmanual/theme.css  the site's theme file
 //
 // It also lets a site replace one of the core's components: when a core file
 // imports ../components/<Name>.astro and the site has src/overrides/<Name>.astro,
 // the site's file is used instead.
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 
 const PREFIX = 'virtual:fieldmanual/';
@@ -30,9 +33,14 @@ export function virtualModules(config, coreDir) {
       lines.push(f.games && existsSync(data('games.mjs'))
         ? `export { GAMES } from ${JSON.stringify(data('games.mjs'))};`
         : 'export const GAMES = [];');
+      const deckFiles = f.flashcards && existsSync(data('decks'))
+        ? readdirSync(data('decks')).filter((n) => n.endsWith('.json')).sort()
+        : [];
       lines.push(f.flashcards && existsSync(data('flashcards.mjs'))
-        ? `export { DECKS } from ${JSON.stringify(data('flashcards.mjs'))};`
-        : 'export const DECKS = [];');
+        ? `import { DECKS as CODE_DECKS } from ${JSON.stringify(data('flashcards.mjs'))};`
+        : 'const CODE_DECKS = [];');
+      deckFiles.forEach((n, i) => lines.push(`import deck${i} from ${JSON.stringify(join(data('decks'), n))};`));
+      lines.push(`export const DECKS = [...CODE_DECKS${deckFiles.map((_, i) => `, deck${i}`).join('')}];`);
       lines.push(f.flashcards && existsSync(data('flashcard_notes.mjs'))
         ? `export { NOTES } from ${JSON.stringify(data('flashcard_notes.mjs'))};`
         : 'export const NOTES = {};');
